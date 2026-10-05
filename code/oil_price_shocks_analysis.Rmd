@@ -55,6 +55,12 @@ ts_bal_adj <- window(ts_bal, start = c(2015, 2))
 datos_var <- cbind(dl_wti, ts_bal_adj, l_inv_adj)
 colnames(datos_var) <- c("d_wti", "bal", "inv")
 
+# NFPS total revenue, used in Tables 2 and 3 and in the four-variable
+# robustness VAR (Section "Robustness: Omitted Fiscal Revenues").
+ts_rev <- ts(datos$nfps_revenue_musd, start = c(2015, 1), frequency = 12)
+l_rev  <- log(ts_rev)
+dl_rev <- diff(l_rev)
+
 # WTI annual averages quoted in the Introduction when placing the 2019-2023
 # oil-share window in the context of the full estimation sample. Defined here,
 # in the first chunk, because inline expressions are evaluated in document
@@ -75,7 +81,7 @@ d_covid[62:65] <- 1          # Mar, Apr, May, Jun 2020
 # Replaces base-R plot.varirf() to avoid the "xy$x" axis-label bug
 # produced by the vars package when extracting variable names internally.
 plot_irf <- function(irf_obj, impulse_name, response_name,
-                     main = "", xlab = "Months",
+                     main = "", xlab = "Horizon (months)",
                      ylab = "Response (log-points)",
                      col_line = "black", col_ci = "#c0392b") {
   vals  <- irf_obj$irf[[impulse_name]]
@@ -106,30 +112,35 @@ plot_irf <- function(irf_obj, impulse_name, response_name,
 
 # Abstract
 
-This study investigates the dynamic transmission of crude oil price shocks to public investment in Ecuador, a heavily indebted, fully dollarized commodity exporter, over the 2015--2025 period. Using a trivariate VAR(2) framework and Local Projections (LP), we find that public investment does not respond instantaneously to West Texas Intermediate (WTI) price shocks. Instead, the fiscal balance acts as a leading indicator with significant predictive content for the system ($p < 0.0001$). The impulse responses indicate a delayed procyclical adjustment: public investment responses peak within the first quarter after a WTI shock, consistent with an institutional friction narrative where revenue fluctuations must propagate through bureaucratic procurement pipelines before registering as capital expenditure. The peak response is economically non-negligible --- a roughly one-for-one response in percentage terms relative to the one-standard-deviation WTI innovation --- although the statistical evidence differs across tests: pointwise responses are significant at selected horizons, while the baseline joint Granger test does not reject short-run non-causality. Furthermore, we document asymmetry in the estimated fiscal response at short horizons, with public investment contracting more sharply after negative shocks than it expands after positive ones, although this difference is not statistically significant. Sub-period analysis reveals regime-specific heterogeneity, transitioning from moderate procyclicality under the Moreno administration (2017--2021) to an apparent de-coupling during the consolidation-focused Lasso/Noboa window (2021--2025). These findings support considering mechanisms that protect public investment from fiscal volatility in dollarized emerging markets.
+Ecuador, a fully dollarized and heavily indebted oil exporter, lacks monetary and exchange-rate instruments, so its budget absorbs oil-price shocks. We examine how West Texas Intermediate (WTI) price shocks reach Non-Financial Public Sector (NFPS) investment over 2015--2025, using a vector autoregression (VAR) with the fiscal balance and Local Projections (LP). The response of public investment peaks within the first quarter, in the third month, roughly one-for-one in percentage terms relative to a one-standard-deviation WTI innovation. This peak is significant pointwise, but the baseline joint Granger test does not reject short-run non-causality. Adding NFPS revenues to the system preserves the sign and timing of the response. At short horizons, point estimates show investment responding more strongly to negative than to positive shocks, but symmetry is not rejected. A state-dependent LP finds procyclical responses at short horizons under both the Moreno (2017--2021) and Lasso/Noboa (2021--2025) administrations, less robust to the specification under Lasso/Noboa; the two responses cannot be statistically distinguished at most horizons. These findings support considering mechanisms that protect public investment from fiscal volatility in dollarized economies.
 
 **Keywords:** oil price shocks, public investment, VAR, impulse-response, fiscal procyclicality, fiscal rigidities, Ecuador, emerging markets.
 
 # Introduction
 
-Ecuador's fiscal architecture provides a policy-relevant setting for studying the transmission of commodity shocks in emerging markets. As a small, open, and fully dollarized economy, Ecuador lacks the conventional monetary and exchange rate instruments to absorb external fluctuations. Consequently, the fiscal budget remains the primary shock absorber, with petroleum revenues (Ingresos Petroleros) representing between 25% and 37% of total NFPS receipts over the 2019--2023 period, with an average of approximately 32% across those five years (BCE, *Boletín de Información Estadística Mensual*, Table 2.2, 2019--2023). This window is reported because it is the period for which Table 2.2 publishes the series on a consistent methodological basis; the share is not constant across our estimation sample. The 2015--2016 price collapse that opens the sample --- WTI averaged USD `r wti_2015` and USD `r wti_2016` per barrel in 2015 and 2016 respectively, some `r wti_1516_gap`% below the 2019--2023 average of USD `r wti_1923` --- implies substantially different oil-revenue conditions from those summarized by the 2019--2023 range. We therefore do not extrapolate the 25--37% petroleum-revenue share backward to 2015--2018, and treat it only as indicative of the order of magnitude of Ecuador's oil-revenue dependence; the variation in this exposure across the sample is one motivation for the sub-period analysis reported below. In this context, the transmission of WTI crude oil price shocks to public expenditure is not merely a question of fiscal policy, but a test of how institutional rigidities and sovereign-risk conditions shape the path of capital formation. This paper asks whether, how, and with what delay WTI shocks affect public investment in Ecuador. Furthermore, Ecuador presents a unique dual exposure: while it exports crude oil, insufficient domestic refining capacity forces the state to import refined fuels sold internally at subsidized prices. Consequently, a positive WTI shock simultaneously boosts crude export revenues and increases the fiscal burden of the fuel subsidy, attenuating the net fiscal windfall [@mateo2014].
+Ecuador's fiscal architecture provides a policy-relevant setting for studying the transmission of commodity shocks in emerging markets. As a small, open, and fully dollarized economy, Ecuador lacks the conventional monetary and exchange rate instruments to absorb external fluctuations. Consequently, the fiscal budget remains the primary shock absorber, with petroleum revenues (Ingresos Petroleros) representing between 25% and 37% of total Non-Financial Public Sector (NFPS) receipts over the 2019--2023 period, with an average of approximately 32% across those five years (Central Bank of Ecuador [BCE], *Boletín de Información Estadística Mensual*, Table 2.2, 2019--2023). This window is reported because it is the period for which Table 2.2 publishes the series on a consistent methodological basis; the share is not constant across our estimation sample. The 2015--2016 price collapse that opens the sample --- West Texas Intermediate (WTI) averaged USD `r wti_2015` and USD `r wti_2016` per barrel in 2015 and 2016 respectively, some `r wti_1516_gap`% below the 2019--2023 average of USD `r wti_1923` --- implies substantially different oil-revenue conditions from those summarized by the 2019--2023 range. We therefore do not extrapolate the 25--37% petroleum-revenue share backward to 2015--2018, and treat it only as indicative of the order of magnitude of Ecuador's oil-revenue dependence; the variation in this exposure across the sample is one motivation for the administration-level analysis reported below. In this context, the transmission of WTI crude oil price shocks to public expenditure is not merely a question of fiscal policy, but a test of how institutional rigidities and sovereign-risk conditions shape the path of capital formation. This paper asks whether, how, and with what delay WTI shocks affect public investment in Ecuador. Furthermore, Ecuador presents a unique dual exposure: while it exports crude oil, insufficient domestic refining capacity forces the state to import refined fuels sold internally at subsidized prices. Consequently, a positive WTI shock simultaneously boosts crude export revenues and increases the fiscal burden of the fuel subsidy, attenuating the net fiscal windfall [@mateo2014].
 
-The theoretical prediction for such economies is straightforward: positive (negative) oil price shocks expand (contract) fiscal space, and, absent countercyclical institutions, public expenditure --- particularly capital investment --- moves procyclically with commodity prices [@gavin1997; @arezki2011]. However, recent evidence suggests that the direct transmission from oil revenues to spending is increasingly attenuated by complex institutional factors, including debt overhang, IMF program conditionality, and structural procurement rigidities [@ardanaz2021]. The post-2015 period in Ecuador, characterized by a sharp oil price collapse and a subsequent volatile recovery, offers an informative case to test whether these institutional factors have introduced significant asymmetries and lags into the fiscal transmission mechanism.
+The theoretical prediction for such economies is straightforward: positive (negative) oil price shocks expand (contract) fiscal space, and, absent countercyclical institutions, public expenditure --- particularly capital investment --- moves procyclically with commodity prices [@gavin1997; @arezki2013]. However, recent evidence suggests that the direct transmission from oil revenues to spending is increasingly attenuated by complex institutional factors, including debt overhang, IMF program conditionality, and structural procurement rigidities [@ardanaz2021]. The post-2015 period in Ecuador, characterized by a sharp oil price collapse and a subsequent volatile recovery, offers an informative case to test whether these institutional factors have introduced significant asymmetries and lags into the fiscal transmission mechanism.
 
-This paper makes three principal contributions to the literature. First, we provide new empirical evidence for Ecuador using a trivariate system that explicitly incorporates the fiscal balance, moving beyond standard bivariate frameworks. Second, we employ **Local Projections (LP)** as a robust complementary method to quantify dynamic multipliers, offering protection against potential VAR misspecification. Finally, we explore the heterogeneity of the fiscal response across **distinct presidential sub-periods (2015--2025)**, treating Ecuador as an informative setting to study how institutional priorities and structural fiscal constraints shape and constrain the path of capital formation.
+This paper makes three principal contributions to the literature. First, we provide new empirical evidence for Ecuador over the 2015--2025 adjustment period, using a system that explicitly incorporates the fiscal balance, and show that public investment responds positively to oil-price shocks, with a peak in the third month. Second, we show that this response does not depend on omitting government revenue, the first link of the transmission chain: adding NFPS revenues to the system preserves the sign and timing of the response. Third, we examine whether the response differs across the administrations that managed Ecuador's fiscal adjustment, estimating a single state-dependent Local Projection on the full sample and testing formally whether the responses differ, rather than relying on short sub-samples.
 
-The analysis is organized around four research questions: (i) Do WTI oil-price innovations generate a statistically detectable and economically meaningful response in NFPS public investment at short and medium horizons? (ii) Does the fiscal balance (*Resultado Global*) mediate this transmission, providing stronger predictive content for investment than oil-price returns alone? (iii) Are the investment responses asymmetric with respect to the sign of the price shock, with negative shocks generating more persistent contractions than positive shocks generate expansions? (iv) Does the estimated relationship vary systematically across the administrative regimes that characterized Ecuador's fiscal cycle between 2015 and 2025?
+Specifically, this study addresses the following research questions:
+
+1. Does public investment respond dynamically and significantly to WTI oil price shocks in a fully dollarized economy?
+2. Is the transmission of these shocks direct, or is it heavily mediated by the overall fiscal balance (Resultado Global)?
+3. Is the fiscal response symmetric, or do negative price shocks induce a disproportionate contraction in capital expenditure?
+4. Does the fiscal transmission mechanism differ across the administrations that governed Ecuador between 2015 and 2025, which faced different debt and sovereign-risk constraints?
 
 Drawing on the theoretical and empirical literature, we derive the following testable hypotheses:
 
 - **H1.** WTI oil price shocks have a delayed but significant positive effect on NFPS public investment, consistent with a friction-laden transmission process [@ardanaz2021].
-- **H2.** The NFPS fiscal balance (Resultado Global) mediates the oil--investment relationship, acting as the primary channel through which commodity-price signals reach capital expenditure [@gavin1997].
+- **H2.** The NFPS fiscal balance (Resultado Global) carries significant predictive content for the oil--investment relationship, acting as a leading indicator through which commodity-price signals are transmitted to capital expenditure [@gavin1997].
 - **H3.** Public investment responds asymmetrically, contracting more sharply in response to negative oil price shocks than it expands in response to positive ones, reflecting borrowing constraints and the ratchet effect documented for Latin American fiscal policy [@kaminsky2004].
-- **H4.** The strength and direction of the fiscal transmission mechanism vary across administrative regimes, with consolidation-oriented governments exhibiting weaker or negative procyclicality [@vegh2015].
+- **H4.** The strength and direction of the fiscal transmission mechanism vary across administrative regimes, with consolidation-oriented governments exhibiting weaker or negative procyclicality [@cespedes2013].
 
-The results suggest that the investment response is delayed and highly sensitive to the overall fiscal balance: economically non-negligible in magnitude, although the joint predictive evidence is weak at short horizons. By focusing on the fiscal transmission of commodity-price shocks to public capital expenditure, the paper contributes to debates on how public finance constraints affect the stability of growth-enhancing public investment in emerging economies.
+The results suggest that the investment response peaks within the first quarter and is economically non-negligible in magnitude, although the joint predictive evidence is weak at short horizons in the trivariate baseline. By focusing on the fiscal transmission of commodity-price shocks to public capital expenditure, the paper contributes to debates on how public finance constraints affect the stability of growth-enhancing public investment in emerging economies.
 
-This document follows the structure of the article: institutional and fiscal background, literature review, data and empirical strategy, aggregate results, sub-period analysis, discussion, and conclusions. The Appendix reports the raw test outputs and the early-sample (Correa) estimates.
+This document follows the structure of the article: institutional and fiscal background, literature review, data and empirical strategy, aggregate results, the revenue robustness check, the estimates by administration, discussion, and conclusions. The Appendix reports the raw test outputs, the lag-order selection criteria, and the model diagnostics.
 
 # Institutional and Fiscal Background: Ecuador, 2015--2025
 
@@ -137,48 +148,52 @@ Ecuador’s status as a dollarized economy significantly constrains its macroeco
 
 Between 2015 and 2025, Ecuador transitioned through several distinct administrative regimes, each facing different fiscal challenges. The late-Correa administration (2015--2017) had to manage the end of the commodity boom and a mounting debt burden. The Moreno administration (2017--2021) initiated a pivot toward fiscal consolidation, further intensified by an IMF-supported program and the unprecedented shock of the COVID-19 pandemic. Finally, the Lasso and Noboa administrations (2021--2025) have operated under a regime of strict fiscal discipline and debt restructuring efforts, where public investment has often served as the primary adjustment variable for meeting deficit targets.
 
-An additional structural feature of Ecuador's oil economy deserves mention. Ecuador is simultaneously an exporter of crude oil and a substantial importer of refined petroleum products (petrol, diesel, LPG) which are heavily subsidized by the state. A rise in international oil prices therefore produces two opposing fiscal effects: it increases government revenue from crude exports while simultaneously raising the cost of the fuel-subsidy program. The net fiscal gain from a positive price shock is thus attenuated relative to what a pure revenue calculation would suggest, and this dual exposure helps explain why the investment response is weaker and more delayed than standard procyclicality models predict.
+An additional structural feature of Ecuador's oil economy deserves mention. Ecuador is simultaneously an exporter of crude oil and a substantial importer of refined petroleum products (petrol, diesel, LPG) which are heavily subsidized by the state. A rise in international oil prices therefore produces two opposing fiscal effects: it increases government revenue from crude exports while simultaneously raising the cost of the fuel-subsidy program. The net fiscal gain from a positive price shock is thus attenuated relative to what a pure revenue calculation would suggest.
 
-These periods are treated here as **administrative sub-periods** that reflect different approximate fiscal regimes. This classification allows us to investigate whether the relationship between oil shocks and capital formation is an immutable structural property or a dynamic outcome of changing institutional priorities.
+These administrations are treated here as **approximate fiscal regimes**. This classification allows us to investigate whether the relationship between oil shocks and capital formation is an immutable structural property or a dynamic outcome of changing institutional priorities.
 
 # Literature Review
 
 ## Commodity-Price Shocks and Government Spending
 
-The transmission of commodity-price shocks to fiscal aggregates is well documented for resource-dependent economies. @arezki2011 show that oil windfalls generate disproportionate increases in government spending, while @pieschacon2012 provides structural evidence that oil price shocks propagate to fiscal variables through both revenue and expenditure channels, with public investment bearing the brunt of adjustment during downturns. @cespedes2013 demonstrate that the fiscal multiplier in resource-rich economies is asymmetric: expansions funded by commodity revenues tend to be larger and faster than contractions. For Ecuador specifically, @bunce2023 use local projections to show that negative oil-price shocks have a more significant and persistent impact on output than positive shocks, a finding directly relevant to the asymmetric responses documented in the present paper.
+The transmission of commodity-price shocks to fiscal aggregates is well documented for resource-dependent economies. @arezki2013 show, for a panel of 32 oil exporters, that current spending rises during booms but is downwardly sticky during busts, whereas capital spending behaves conversely and is the component that adjusts downward when prices fall, while @pieschacon2012 provides structural evidence that oil price shocks propagate to fiscal variables through both revenue and expenditure channels. @cespedes2013 show that fiscal policy in commodity exporters was less procyclical in the boom of the 2000s than in earlier booms, and that countries with better institutions and fiscal rules moved furthest toward countercyclicality. For Ecuador specifically, @bunce2023 use local projections to show that negative oil-price shocks have a more significant and persistent impact on output than positive shocks, a finding directly relevant to the asymmetric responses documented in the present paper. Recent empirical work has refined this evidence with modern identification strategies. @kanzig2021 identifies oil supply news shocks from oil-price movements around OPEC announcements and shows that they have significant macroeconomic effects, a reminder that oil-price movements differ in origin. For commodity-dependent developing economies, @da2023 estimate a heterogeneous panel structural VAR for thirty-three African countries and find that both government revenues and government expenditures respond to commodity export price shocks, with larger responses in countries dependent on extractive commodities. Using non-linear panel Local Projections for emerging economies, @gazzani2026 show that negative commodity price shocks have stronger and faster effects on output and investment than positive shocks, and that the response of country spreads and capital inflows drives this asymmetry. For Ecuador, @garciaalban2021 estimate a Bayesian structural VAR and find that oil revenue shocks affect all the variables in their model and have historically been the main force moving output above or below trend.
 
 ## Fiscal Procyclicality in Developing Economies
 
-The procyclicality of fiscal policy in developing countries is well established. @gavin1997 and @kaminsky2004 document that Latin American governments systematically expand expenditure during booms and contract it during downturns, in contrast to the countercyclical patterns observed in advanced economies. This behavior is attributed to limited access to international capital markets during recessions, political economy pressures, and the absence of credible fiscal rules [@ilzetzki2013]. For Ecuador specifically, @mateo2014 document the role of oil rents in financing the large-scale infrastructure programs of the 2000--2010 boom, while @cepal2019 characterizes the post-supercycle vulnerability of dollarized commodity exporters.
+The procyclicality of fiscal policy in developing countries is well established. @gavin1997 and @kaminsky2004 document that Latin American governments systematically expand expenditure during booms and contract it during downturns, in contrast to the countercyclical patterns observed in advanced economies. This behavior is attributed to limited access to international capital markets during recessions, political economy pressures, and the absence of credible fiscal rules [@gavin1997; @kaminsky2004]. Procyclicality matters more under fixed exchange rates, where fiscal multipliers are large; under flexible exchange rates they are close to zero [@ilzetzki2013]. For Ecuador specifically, @mateo2014 document the role of oil rents in financing the large-scale infrastructure programs of the 2000--2010 boom, while @cepal2019 characterizes the post-supercycle vulnerability of dollarized commodity exporters. @cicekci2023 find strong fiscal procyclicality in a panel of 32 oil-rich countries even where natural resource funds exist, and conclude that sufficiently high institutional quality is needed for such funds to support countercyclical policy. @mendes2025 measure procyclicality as the marginal propensity to spend an additional dollar of commodity revenue and find that it depends on the exchange-rate regime and on the persistence of price shocks: countries with fixed exchange rates are almost acyclical, whereas those with flexible exchange rates are procyclical. A fully dollarized exporter is therefore an informative case for this literature.
 
 ## Institutional and Fiscal-Rule Constraints
 
-More recent work has shifted attention from average procyclicality estimates to the institutional determinants of their cross-country and over-time variation. @ardanaz2021 show that the design of fiscal rules --- specifically whether they protect investment from budget cuts --- is a first-order determinant of capital expenditure resilience. @vegh2015 document that the fiscal policy cycle varies not only across countries but also across political cycles within countries, a finding directly relevant to our sub-sample analysis. Sovereign-risk conditions constitute a related institutional constraint: @carrillo2023 show, using a Bayesian SVAR for Ecuador, that increases in public debt are the principal domestic driver of sovereign-risk spreads, the channel through which commodity downturns can translate into tightening financing conditions and further compress public investment. Related evidence also shows that sovereign ceiling rules and rating-agency incentives can transmit sovereign shocks to domestic banking systems [@wasi2021; @wasi2023]. At the firm and market levels, political risk can impair corporate-bond liquidity [@liu2025], while institutional and financing constraints condition innovation-led growth in emerging economies [@bui2026].
+More recent work has shifted attention from average procyclicality estimates to the institutional determinants of their cross-country and over-time variation. @ardanaz2021 show that the design of fiscal rules --- specifically whether they protect investment from budget cuts --- is a first-order determinant of capital expenditure resilience. @vegh2015 show that tax policy is acyclical in industrial countries but procyclical in most developing countries, so that in the latter both sides of the budget can amplify commodity cycles. Sovereign-risk conditions constitute a related institutional constraint: @carrillo2023 show, using a Bayesian SVAR for Ecuador, that increases in public debt are the principal domestic driver of sovereign-risk spreads, the channel through which commodity downturns can translate into tightening financing conditions and further compress public investment. Related evidence also shows that sovereign ceiling rules and rating-agency incentives can transmit sovereign shocks to domestic banking systems [@wasi2021; @wasi2023].
 
 ## Methodological Approach and Research Gap
 
-The VAR methodology for identifying dynamic fiscal responses to commodity shocks was pioneered by @sims1980 and extended to fiscal applications by @blanchard2002 and @mountford2009. The use of IRFs to trace the persistence of commodity price shocks on fiscal variables is standard in this literature [@enders2014; @lutkepohl2005]. Recent studies have increasingly utilized Local Projections to investigate these dynamics in emerging economies due to their flexibility in handling non-linearities and potential misspecification [@razo2012; @bunce2023]. Our mixed-integration specification follows the recommendation of @sims1990, who demonstrate the validity of inference in VAR systems containing variables of different integration orders when the focus is on impulse-response dynamics rather than coefficient-level inference.
+The vector autoregression (VAR) methodology for identifying dynamic fiscal responses to commodity shocks was pioneered by @sims1980 and extended to fiscal applications by @blanchard2002 and @mountford2009. The use of impulse response functions (IRFs) to trace the persistence of commodity price shocks on fiscal variables is standard in this literature [@enders2014; @lutkepohl2005]. Recent studies have increasingly utilized Local Projections to investigate these dynamics in emerging economies due to their flexibility in handling non-linearities and potential misspecification [@bunce2023; @gazzani2026]. State-dependent Local Projections, in which the response is allowed to differ across regimes, have become a standard tool for this purpose [@ramey2018]. Our mixed-integration specification follows the recommendation of @sims1990, who demonstrate the validity of inference in VAR systems containing variables of different integration orders when the focus is on impulse-response dynamics rather than coefficient-level inference.
 
-Despite this robust body of work, a significant research gap remains regarding the Ecuadorian case in the post-2015 period. While @bunce2023 and @carrillo2023 advance the empirical understanding of oil-price transmission and sovereign-risk dynamics in Ecuador, no existing study employs a trivariate VAR framework over the 2015--2025 adjustment period to jointly quantify the dynamic response of public investment while explicitly controlling for the state's broader fiscal capacity (*Resultado Global*). Moreover, the literature has yet to explore how these responses vary across the different administrative regimes that have managed fiscal consolidation in a dollarized environment. This paper fills these gaps by providing a multi-period, institutionally aware analysis of the oil-investment nexus in Ecuador.
+Despite this robust body of work, a significant research gap remains regarding the Ecuadorian case in the post-2015 period. While @bunce2023, @garciaalban2021, and @carrillo2023 advance the empirical understanding of oil-price transmission, oil revenue shocks, and sovereign-risk dynamics in Ecuador, no existing study employs a trivariate VAR framework over the 2015--2025 adjustment period to jointly quantify the dynamic response of public investment while explicitly controlling for the state's broader fiscal capacity (*Resultado Global*). Moreover, the literature has yet to explore how these responses vary across the different administrative regimes that have managed fiscal consolidation in a dollarized environment. This paper fills these gaps by providing a multi-period, institutionally aware analysis of the oil-investment nexus in Ecuador.
 
 # Data and Empirical Strategy
 
 ## Data Description and Transformation
 
-The analysis uses monthly time-series data ($n = 131$ raw observations; $n = 130$ effective VAR observations after first-differencing) spanning January 2015 to November 2025. Table \@ref(tab:tabla-variables) summarizes the variables used in the study.
+The analysis uses monthly time-series data ($n = 131$ raw observations; $n = 130$ observations after first-differencing, of which $n = `r nrow(datos_var) - 2`$ are effective observations for the VAR(2) after lag initialization) spanning January 2015 to November 2025. Table \@ref(tab:tabla-variables) summarizes the variables used in the study.
 
 ```{r tabla-variables}
 tab_var <- tibble(
-  Variable = c("WTI Oil Price", "NFPS Fiscal Balance", "NFPS Public Investment"),
+  Variable = c("WTI Oil Price", "NFPS Fiscal Balance", "NFPS Public Investment",
+               "NFPS Total Revenue"),
   Definition = c("Monthly average price of WTI crude oil (USD/barrel)",
-                "NFPS 'Resultado Global' (Surplus/Deficit, Millions USD)",
-                "NFPS Accrual expenditure on non-financial assets (Millions USD)"),
-  Source = c("U.S. Energy Information Administration (EIA) / FRED (series: DCOILWTICO)",
+                "NFPS \\textit{Resultado Global} (Surplus/Deficit, Millions USD)",
+                "NFPS Accrual expenditure on non-financial assets (Millions USD)",
+                "NFPS total revenue (Millions USD, cash basis); robustness check only"),
+  Source = c("U.S. Energy Information Administration (EIA) / FRED (series: MCOILWTICO)",
+             "Central Bank of Ecuador (BCE) -- Monthly Statistical Bulletin",
              "Central Bank of Ecuador (BCE) -- Monthly Statistical Bulletin",
              "Central Bank of Ecuador (BCE) -- Monthly Statistical Bulletin"),
   Transformation = c("Log-level ($lx_t$) and First difference ($\\Delta lx_t$)",
                     "Levels ($b_t$)",
-                    "Log-levels ($ly_t$)")
+                    "Log-levels ($ly_t$)",
+                    "First difference of log ($\\Delta lr_t$)")
 )
 
 kable(tab_var,
@@ -195,9 +210,9 @@ kable(tab_var,
   column_spec(4, width = "4cm")
 ```
 
-The WTI crude oil price series corresponds to the monthly average spot price (USD/barrel), obtained from the U.S. Energy Information Administration (EIA), also available through the FRED database of the Federal Reserve Bank of St. Louis (series: DCOILWTICO). (Note that time-aggregating daily prices to monthly averages can mechanically induce some moving-average serial correlation, which is partially absorbed by the VAR lag structure). WTI is used as the international benchmark for oil-price conditions because it is the most widely used reference price in the empirical literature on oil-fiscal transmission and is available at high frequency with no revisions. Ecuador's Oriente and Napo crudes sell at time-varying discounts relative to WTI; while using the Ecuadorian export price or direct fiscal oil-revenue series would be preferable, these series are not available at the monthly frequency required for the 2015--2025 window at the time of this analysis. Furthermore, using a broad proxy like WTI does not permit decomposing price movements into underlying supply and demand shocks [@kilian2009]. The implications of this proxy choice are discussed in Section~9.
+The WTI crude oil price series corresponds to the monthly average spot price (USD/barrel), obtained from the U.S. Energy Information Administration (EIA), also available through the FRED database of the Federal Reserve Bank of St. Louis (series: MCOILWTICO, the monthly average of the daily series DCOILWTICO). (Note that time-aggregating daily prices to monthly averages can mechanically induce some moving-average serial correlation, which is partially absorbed by the VAR lag structure). WTI is used as the international benchmark for oil-price conditions because it is the most widely used reference price in the empirical literature on oil-fiscal transmission and is available at high frequency with no revisions. Ecuador's Oriente and Napo crudes sell at time-varying discounts relative to WTI; while using the Ecuadorian export price or direct fiscal oil-revenue series would be preferable in principle, WTI was selected for this study as the standard benchmark in the oil-fiscal transmission literature, following the approach of @pieschacon2012 and @cespedes2013. Furthermore, using a broad price proxy like WTI does not permit decomposing price movements into underlying supply and demand shocks [@kilian2009]. The implications of this proxy choice are discussed in Section~9.
 
-The public investment series corresponds to the *devengado* (accrual) expenditure on non-financial assets by the Non-Financial Public Sector (NFPS), capturing the actual registration of investment execution rather than mere budget allocation. Both fiscal series are drawn from the Central Bank of Ecuador (BCE) Monthly Statistical Bulletin (*Boletín de Información Estadística Mensual*, Table 2.2.1), accessed in January 2026.
+The public investment series corresponds to the *devengado* (accrual) expenditure on non-financial assets by the Non-Financial Public Sector (NFPS), capturing the actual registration of investment execution rather than mere budget allocation. Both fiscal series are drawn from the Central Bank of Ecuador (BCE) Monthly Statistical Bulletin (*Boletín de Información Estadística Mensual*, Table 2.2.1), accessed in April 2026. NFPS total revenue, from the same table, is used only in the omitted-variable robustness check of Section \@ref(revenue-var).
 
 A note on the fiscal balance measure: the NFPS *Resultado Global* is computed as total revenues minus total expenditures, where the latter includes public investment. As a result, the fiscal balance and public investment are not fully independent by construction --- a reduction in investment mechanically improves the balance. This accounting relationship is one reason we interpret the estimated dynamic responses as consistent with a fiscally mediated channel rather than as evidence of a purely behavioral causal link.
 
@@ -214,7 +229,9 @@ The one effective observation lost to first-differencing means the VAR estimatio
 raw_mat <- data.frame(
   `WTI ret.`    = as.numeric(dl_wti),
   `Balance (M USD)`  = as.numeric(ts_bal_adj),
-  `log Inv.` = as.numeric(l_inv_adj)
+  `log Inv.` = as.numeric(l_inv_adj),
+  `Rev. growth` = as.numeric(dl_rev),
+  check.names = FALSE
 )
 
 desc_raw <- map_dfr(raw_mat, function(x) {
@@ -242,34 +259,39 @@ kable(desc_raw,
 
 ```{r tabla-correlacion}
 # Correlation matrix for VAR-ready (transformed) variables
-var_mat <- as.data.frame(datos_var)
+var_mat <- data.frame(as.data.frame(datos_var), d_rev = as.numeric(dl_rev))
 colnames(var_mat) <- c("$\\Delta lx_t$ (WTI ret.)",
                        "$b_t$ (Balance)",
-                       "$ly_t$ (log Inv.)")
+                       "$ly_t$ (log Inv.)",
+                       "$\\Delta lr_t$ (Rev. growth)")
 
 cor_mat <- cor(var_mat, use = "complete.obs") |>
   round(3)
 
-# Lower-triangle only (standard presentation)
-cor_mat[upper.tri(cor_mat)] <- NA
+# Lower-triangle only (standard presentation), three decimals throughout
+cor_txt <- matrix(sprintf("%.3f", cor_mat), nrow = nrow(cor_mat),
+                  dimnames = dimnames(cor_mat))
+cor_txt[upper.tri(cor_txt)] <- "---"
 
-kable(cor_mat,
+kable(cor_txt,
       booktabs = TRUE,
       linesep  = "",
       escape   = FALSE,
-      na_rep  = "",
+      align    = "r",
       caption  = "Pairwise correlations of VAR-transformed variables ($n = 130$)",
       label    = "tabla-correlacion") |>
   kable_styling(latex_options = c("hold_position", "striped"), font_size = 10) |>
   column_spec(1, width = "4cm") |>
-  column_spec(2:4, width = "3cm")
+  column_spec(2:5, width = "2.6cm")
 ```
+
+Tables \@ref(tab:tabla-descriptiva) and \@ref(tab:tabla-correlacion) include revenue growth ($\Delta lr_t$), which is used only in the omitted-variable robustness check of Section \@ref(revenue-var).
 
 ## Econometric Strategy
 
 The identification strategy is designed to test the consistency of dynamic patterns with a fiscally mediated transmission channel. Figure \@ref(fig:fig-transmission) illustrates the posited transmission mechanism.
 
-The posited transmission chain operates as follows. A positive WTI shock raises Ecuador's crude oil export revenues, which flow into the Non-Financial Public Sector through royalties, taxes, and direct transfers from the state oil company (Petroecuador). This improvement in fiscal oil receipts strengthens the overall *Resultado Global*, relaxing the liquidity constraint that governs budget execution. With a lag determined by multi-stage procurement regulations and *devengado* accrual accounting, the improved fiscal position allows expanded registration of capital expenditure. This chain is subject to two attenuating forces: first, the refined-fuel subsidy burden rises with WTI, partly offsetting the revenue windfall; second, under consolidation-focused administrations, commodity income windfalls may be directed toward debt service rather than investment. It bears noting that because public investment is an expenditure component of the *Resultado Global*, the two variables are not fully independent by construction; the dynamic responses documented below should therefore be interpreted as evidence consistent with this fiscally mediated channel rather than as proof of a purely behavioral causal link.
+The posited transmission chain operates as follows. A positive WTI shock raises Ecuador's crude oil export revenues, which flow into the Non-Financial Public Sector through royalties, taxes, and direct transfers from the state oil company (Petroecuador). This improvement in fiscal oil receipts strengthens the overall *Resultado Global*, relaxing the liquidity constraint that governs budget execution. This link is reinforced by Ecuador's fiscal framework. Article 286 of the 2008 Constitution requires permanent expenditures to be financed with permanent revenues, allowing non-permanent revenues to finance permanent spending only exceptionally, in health, education, and justice [@constitucion2008]; the Ministry of Economy and Finance classifies oil revenues as non-permanent and allocates them to capital expenditure and investment [@mef2025]. With a lag determined by multi-stage procurement regulations and *devengado* accrual accounting, the improved fiscal position allows expanded registration of capital expenditure. This chain is subject to two attenuating forces: first, the refined-fuel subsidy burden rises with WTI, partly offsetting the revenue windfall; second, under consolidation-focused administrations, commodity income windfalls may be directed toward debt service rather than investment. It bears noting that because public investment is an expenditure component of the *Resultado Global*, the two variables are not fully independent by construction; the dynamic responses documented below should therefore be interpreted as evidence consistent with this fiscally mediated channel rather than as proof of a purely behavioral causal link.
 
 ```{r fig-transmission, echo=FALSE, fig.cap="Conceptual transmission channel: from oil shocks to public investment.", out.width="100%", fig.align='center', fig.height=2}
 # Creating a formal boxed diagram for the transmission channel
@@ -294,29 +316,33 @@ ggplot(nodes, aes(x = x, y = y)) +
   xlim(0.2, 6.3) + ylim(0.5, 1.5)
 ```
 
-The empirical models do not directly observe procurement or debt-service decisions; rather, they test whether the dynamic patterns are consistent with a fiscal-transmission channel mediated by the overall fiscal balance. The identification strategy proceeds through nine sequential steps, combining traditional VAR analysis with robust Local Projections:
+The empirical models do not directly observe procurement or debt-service decisions; rather, they test whether the dynamic patterns are consistent with a fiscal-transmission channel mediated by the overall fiscal balance. The identification strategy proceeds through ten sequential steps, combining traditional VAR analysis with robust Local Projections:
 
 1. **Unit-root analysis:** Triangulated stationarity testing via (i) Augmented Dickey-Fuller (ADF), (ii) KPSS, and (iii) Zivot--Andrews with endogenous break detection.
 
 2. **VAR estimation:** Baseline trivariate VAR($p$) model:
 $$
-\mathbf{Y}_t = \mathbf{c} + \sum_{i=1}^{p} \mathbf{\Phi}_i \mathbf{Y}_t-i + \boldsymbol{\varepsilon}_t
+\mathbf{Y}_t = \mathbf{c} + \sum_{i=1}^{p} \mathbf{\Phi}_i \mathbf{Y}_{t-i} + \boldsymbol{\varepsilon}_t
 $$
-where $\mathbf{Y}_t = (\Delta lx_t,\; b_t,\; ly_t)'$. We adopt $p = 2$ as a parsimonious baseline specification that preserves degrees of freedom, especially for the sub-period analysis. The **Cholesky decomposition** ($\Delta lx_t \rightarrow b_t \rightarrow ly_t$) is adopted as the identifying assumption. This ordering reflects the economic prior that international oil-price innovations affect the fiscal balance within the same month (through revenue flows), while public investment execution --- governed by multi-stage procurement and *devengado* registration --- responds with the greatest inertia. The implications of this ordering are assessed in the VAR(12) sensitivity analysis. This specification provides the baseline for the Impulse Response Function (IRF) and Forecast Error Variance Decomposition (FEVD).
+where $\mathbf{Y}_t = (\Delta lx_t,\; b_t,\; ly_t)'$. We adopt $p = 2$ as a parsimonious baseline specification that preserves degrees of freedom. The **Cholesky decomposition** ($\Delta lx_t \rightarrow b_t \rightarrow ly_t$) is adopted as the identifying assumption. This ordering reflects the economic prior that international oil-price innovations affect the fiscal balance within the same month (through revenue flows), while public investment execution --- governed by multi-stage procurement and *devengado* registration --- responds with the greatest inertia. Formally, $\boldsymbol{\varepsilon}_t = \mathbf{P}\mathbf{u}_t$, where $\mathbf{P}$ is the lower-triangular matrix that satisfies $\mathbf{P}\mathbf{P}' = \boldsymbol{\Sigma}$, $\boldsymbol{\Sigma}$ is the covariance matrix of $\boldsymbol{\varepsilon}_t$, and the structural shocks $\mathbf{u}_t$ are mutually uncorrelated with unit variance. Ordering WTI returns first reflects the fact that Ecuador is a price taker in the world oil market, so its fiscal variables cannot move the WTI price within the month. Because WTI returns are ordered first, the first column of $\mathbf{P}$, and with it the responses to the WTI shock and the WTI share of the forecast error variance decomposition (FEVD), does not depend on the ordering of the two fiscal variables; that ordering matters only for the responses to fiscal shocks and for how the remaining variance is split between them. This specification provides the baseline for the Impulse Response Function (IRF) and Forecast Error Variance Decomposition (FEVD).
 
 3. **Local Projections (LP):** Following @jorda2005, we estimate the dynamic response using Local Projections (LP) as a robust complementary method, leveraging the asymptotic equivalence between VAR and LP [@plagborg2021]. The LP regressions are estimated via ordinary least squares (OLS) with Newey-West heteroskedasticity and autocorrelation consistent (HAC) standard errors at bandwidth $h+1$. LP provides multipliers at each horizon $h$ directly from a sequence of regressions, without iterating the VAR coefficients forward:
 $$
-ly_{t+h} = \alpha_h + \beta_h \Delta lx_t + \sum_{j=1}^{p} \gamma_{h,j} \mathbf{Y}_{t-j} + \delta_h D_t^{COVID} + \eta_{t+h}
+ly_{t+h} = \alpha_h + \beta_h \Delta lx_t + \sum_{j=1}^{2} \boldsymbol{\gamma}_{h,j}' \mathbf{Y}_{t-j} + \delta_h D_t^{COVID} + \eta_{t+h}, \qquad h = 0, \dots, 12,
 $$
-The coefficient $\beta_h$ provides the dynamic multiplier at horizon $h$. As shown by @plagborg2021, LP and VAR impulse responses are asymptotically equivalent under correct specification, but LP is more robust to lag truncation and structural breaks, which is relevant given the multiple regime changes in Ecuador's 2015--2025 fiscal history. To ensure comparability with the orthogonalized VAR impulse responses, all LP coefficients and confidence intervals are rescaled by the standard deviation of the WTI innovation used in the Cholesky decomposition ($\hat{s} = \sqrt{\hat{\Sigma}_{11}}$, where $\hat{\Sigma}$ is the estimated VAR residual covariance matrix). For negative shocks, the response is evaluated at $-\hat{s}$, because $\Delta lx_t^- = \min(0, \Delta lx_t)$.
+where $\mathbf{Y}_{t-j}$ is the vector of the three VAR variables lagged $j$ months, and $D_t^{COVID}$ equals one from March to June 2020. The contemporaneous fiscal balance $b_t$ is not among the controls, so that this Local Projection corresponds to the recursive VAR with WTI returns ordered first [@plagborg2021]; because WTI returns and $b_t$ are nearly uncorrelated (Table \@ref(tab:tabla-correlacion)), adding $b_t$ to the controls, which we report as a robustness check, does not materially change the variation in WTI returns that identifies $\beta_h$. The two specifications therefore estimate different objects: the baseline measures the total response of investment to a WTI shock, including any part transmitted through the fiscal balance within the same month, whereas the specification with $b_t$ measures the response conditional on the contemporaneous balance. To make the LP and VAR responses comparable, $\hat{\beta}_h$ and its confidence interval are multiplied by the standard deviation of the orthogonalized WTI innovation, $\hat{s} = \sqrt{\hat{\Sigma}_{11}}$, where $\hat{\Sigma}$ is the estimated covariance matrix of the VAR residuals $\boldsymbol{\varepsilon}_t$. The coefficient $\beta_h$ provides the dynamic multiplier at horizon $h$. As shown by @plagborg2021, LP and VAR impulse responses are asymptotically equivalent under correct specification, but LP is more robust to lag truncation and structural breaks, which is relevant given the multiple regime changes in Ecuador's 2015--2025 fiscal history.
 
 4. **Asymmetry analysis:** To test for non-linear fiscal responses, we decompose the WTI return $\Delta lx_t$ into positive ($\Delta lx_t^+$) and negative ($\Delta lx_t^-$) shocks:
 $$
 \Delta lx_t^+ = \max(0, \Delta lx_t) \qquad \Delta lx_t^- = \min(0, \Delta lx_t)
 $$
-We then estimate the Local Projections separately for each component to determine if the investment response to a price increase is symmetric to its response to a price decline.
+Both components enter a single Local Projection, in place of $\Delta lx_t$ both contemporaneously and in the lags:
+$$
+ly_{t+h} = \alpha_h + \beta_h^{+} \Delta lx_t^{+} + \beta_h^{-} \Delta lx_t^{-} + \sum_{j=1}^{2} \boldsymbol{\gamma}_{h,j}' \mathbf{Y}^{\pm}_{t-j} + \delta_h D_t^{COVID} + \eta_{t+h},
+$$
+where $\mathbf{Y}^{\pm}_t = (\Delta lx_t^{+},\; \Delta lx_t^{-},\; b_t,\; ly_t)'$. The response to a negative shock is evaluated at $-\hat{s}$, so that a negative value is a fall in investment after a fall in the WTI price, and symmetry is tested at each horizon with a Wald test of $H_0\colon \beta_h^{+} = \beta_h^{-}$ on the HAC covariance.
 
-5. **Granger causality:** Wald tests for block Granger non-causality from $\Delta lx_t$ to $ly_t$ and vice versa. We interpret these tests as evidence of **predictive content** rather than structural causality.
+5. **Granger causality:** Wald tests for block Granger non-causality. Writing $\phi^{(i)}_{k,l}$ for the coefficient of variable $l$ at lag $i$ in the equation of variable $k$, the test for WTI returns in the baseline VAR is $H_0\colon \phi^{(i)}_{b,\Delta lx} = \phi^{(i)}_{ly,\Delta lx} = 0$ for $i = 1, 2$, and the test for the fiscal balance is defined analogously. In the four-variable VAR of Section \@ref(revenue-var), the test is an $F$ test restricted to the investment equation, $H_0\colon \phi^{(i)}_{ly,\Delta lx} = 0$ for $i = 1, 2$, because a block test in that system is dominated by the revenue equation. We interpret these tests as evidence of predictive content rather than structural causality.
 
 6. **Model diagnostics:** (i) characteristic-root stability check; (ii) Portmanteau asymptotic test for residual serial correlation; (iii) Jarque--Bera multivariate normality test.
 
@@ -324,7 +350,9 @@ We then estimate the Local Projections separately for each component to determin
 
 8. **FEVD:** Proportion of the $h$-step-ahead forecast variance of $ly_t$ attributable to $\Delta lx_t$ and $b_t$ innovations, for $h = 1, \ldots, 12$.
 
-9. **Sub-period and institutional analysis:** Sub-period estimation for four presidential administrations (administrative regimes) to identify institutional heterogeneity in the fiscal cycle.
+9. **Administration-level heterogeneity:** State-dependent Local Projections in which the WTI shock is interacted with administration indicators, estimated on the full sample.
+
+10. **Omitted-variable robustness:** A four-variable VAR(2) that adds NFPS total revenue to the baseline system (Section \@ref(revenue-var)).
 
 Regarding the mixed-integration specification, log WTI is treated as $I(1)$ and therefore enters the VAR in first differences. The fiscal balance is included in levels based on the ADF and Zivot--Andrews results. Log public investment is best characterized as stationary around a structural break; however, the KPSS statistic rejects stationarity, introducing some ambiguity in its classification. Following @sims1990, the VAR combines differenced and level variables because the focus is on dynamic responses and forecast-error decompositions rather than coefficient-level long-run inference. This choice avoids over-differencing the investment series while acknowledging the break-stationary nature of the fiscal variables.
 
@@ -334,7 +362,7 @@ Throughout the text and tables, Month 1 denotes the impact month ($h=0$); the fi
 
 ## Exploratory Analysis
 
-Visualizing the series provides the first clues for the empirical specification. Figure \@ref(fig:fig-series-plot) highlights the volatility and structural breaks that motivate the use of structural-break-aware unit root tests and administrative sub-period analysis.
+Visualizing the series provides the first clues for the empirical specification. Figure \@ref(fig:fig-series-plot) highlights the volatility and structural breaks that motivate the use of structural-break-aware unit root tests and the administration-level analysis.
 
 ```{r fig-series-plot, fig.cap="WTI crude oil price, NFPS fiscal balance, and NFPS public investment, Ecuador (2015--2025). Dashed vertical line: COVID-19 shock (March 2020).", fig.align='center', fig.pos="H", out.width="72%", fig.height=6.5}
 par(mfrow = c(3, 1), mar = c(3, 4, 2, 1))
@@ -401,13 +429,17 @@ za_inv_stat <- round(za_inv_raw@teststat, 4)
 za_wti_bp <- za_wti_raw@bpoint
 za_bal_bp <- za_bal_raw@bpoint
 za_inv_bp <- za_inv_raw@bpoint
+
+# tseries::adf.test truncates p-values below 0.01 at 0.01; the prose reports
+# "p < 0.01" for the balance, which this check keeps true.
+stopifnot(adf_bal$p.value <= 0.01)
 ```
 
-The three unit-root procedures deliver a consistent picture for log WTI, but a more nuanced one for the two fiscal variables. For **log WTI**: the ADF fails to reject the unit-root null ($p = `r pval_wti`$); the KPSS statistic (`r kpss_wti_stat`) rejects stationarity at all conventional levels; and the Zivot--Andrews statistic (`r za_wti_stat`) also fails to reject the null of a unit root with structural break. The log WTI series is robustly classified as $I(1)$.
+The three procedures deliver a consistent picture for log WTI, but a more nuanced one for the two fiscal variables. For **log WTI**: the ADF fails to reject the unit-root null ($p = `r pval_wti`$); the KPSS statistic (`r kpss_wti_stat`) rejects stationarity at all conventional levels; and the Zivot--Andrews statistic (`r za_wti_stat`) also fails to reject the null of a unit root with structural break. The log WTI series is robustly classified as $I(1)$.
 
-For the **NFPS fiscal balance**: the ADF rejects the unit-root null ($p = `r pval_bal`$), and the Zivot--Andrews statistic (`r za_bal_stat`) also rejects the null at the 5% level (critical value $\approx -5.08$), identifying a break at observation `r za_bal_bp`. The KPSS statistic (`r kpss_bal_stat`) is borderline: it rejects stationarity at the 10% level (0.347) but fails to reject it at the 5% level (0.463). Given the strong rejection by ADF and ZA, the balance is treated as $I(0)$.
+For the **NFPS fiscal balance**: the ADF rejects the unit-root null ($p < 0.01$), and the Zivot--Andrews statistic (`r za_bal_stat`) also rejects the null at the 5% level (critical value $\approx -5.08$), identifying a break at observation `r za_bal_bp`. The KPSS statistic (`r kpss_bal_stat`) is borderline: it rejects stationarity at the 10% level (0.347) but fails to reject it at the 5% level (0.463). Given the strong rejection by ADF and ZA, the balance is treated as $I(0)$.
 
-For **log public investment**: the ADF rejects the unit-root null at the 5% level ($p = `r pval_inv`$), and the Zivot--Andrews statistic (`r za_inv_stat`) rejects the null, identifying a break-date at observation `r za_inv_bp`. However, the KPSS statistic (`r kpss_inv_stat`) rejects stationarity, placing ADF and KPSS in conflict for this series. This conflict is expected for a series that is stationary around a structural break: the ADF and ZA detect stationarity conditional on the break, while the KPSS, which does not account for breaks, rejects. Log public investment is therefore classified as **stationary around a structural break** and included in levels. Following @sims1990, the VAR combines differenced and level variables because the focus is on impulse-response dynamics rather than long-run coefficient inference. Raw test outputs are provided in the Appendix.
+For **log public investment**: the ADF rejects the unit-root null at the 5% level ($p = `r pval_inv`$), and the Zivot--Andrews statistic (`r za_inv_stat`) rejects the null, identifying a break-date at observation `r za_inv_bp`. However, the KPSS statistic (`r kpss_inv_stat`) rejects stationarity, placing ADF and KPSS in conflict for this series. This conflict is expected for a series that is stationary around a deterministic trend with a break: the ADF regression includes a linear trend and the Zivot--Andrews test allows a break in intercept and trend, whereas the KPSS test, specified here for level stationarity, allows for neither. Log public investment is therefore classified as **stationary around a structural break** and included in levels. Following @sims1990, the VAR combines differenced and level variables because the focus is on impulse-response dynamics rather than long-run coefficient inference. Raw test outputs are provided in the Appendix.
 
 ## Lag Selection
 
@@ -422,11 +454,11 @@ p_aic <- sel["AIC(n)"]
 p_sc  <- sel["SC(n)"]
 ```
 
-Lag-order criteria provide mixed guidance. AIC, HQ, and FPE select 12 monthly lags, whereas SC selects `r p_sc` lag. Given the effective sample size (130 observations) and the need to preserve degrees of freedom for sub-period analysis, the baseline specification adopts a parsimonious VAR(2), capturing short-run adjustment while avoiding excessive parameterization. We therefore interpret the VAR(2) as a benchmark specification rather than the only admissible dynamic structure. Because the Portmanteau test rejects the null of no residual serial correlation in the baseline model, the VAR(12) specification is reported as a key sensitivity exercise for assessing delayed oil-price transmission and longer monthly dynamics.
+The lag length is assessed with the Akaike (AIC), Hannan--Quinn (HQ), and Schwarz (SC, also known as SBIC) criteria and the final prediction error (FPE). The information criteria do not agree on the lag length (Appendix Table \@ref(tab:tabla-rezagos)): AIC, HQ, and FPE select `r p_aic` lags, whereas SC selects `r p_sc` lag, and no criterion selects 2. A VAR(`r p_aic`) estimates `r 3 * p_aic + 1` coefficients per equation from `r nrow(datos_var) - p_aic` effective observations, a heavy parameterization for a monthly sample of this length. The baseline therefore adds a single lag to the most parsimonious criterion (SC), which lets each variable depend directly on the others with up to a two-month delay, as the procurement pipeline suggests, while keeping `r 3 * 2 + 1` coefficients per equation. The VAR(2) is thus a benchmark specification rather than a criterion-selected order; the VAR(1) selected by SC is reported as a robustness check, and the VAR(12) as a sensitivity analysis for longer monthly dynamics. That exercise is all the more relevant because the Portmanteau test rejects the null of no residual serial correlation in the baseline model.
 
 ## Baseline VAR: Granger Causality and Power Analysis
 
-A key concern in interpreting non-significant results is whether the test has sufficient statistical power to detect meaningful effects. We perform a Monte Carlo power analysis by simulating a trivariate VAR(2) system ($n=130$) where we test the capability to detect a moderate and economically significant peak response of 0.25 to oil shocks. The data-generating process (DGP) follows the estimated VAR(2) coefficient structure with normally distributed errors (zero mean, standard deviation 0.1), and a "moderate" effect size is defined as a direct VAR(2) transmission coefficient of 0.25 from WTI returns to public investment at lag one. Bootstrap confidence intervals throughout this paper use a standard recursive residual bootstrap resampling the VAR residuals, which provides a non-parametric approximation to the sampling distribution of the IRFs. Given the residual autocorrelation documented in the diagnostics appendix, the direction and significance of the response are primarily assessed via the LP-HAC estimates as the specification-robust check.
+Bootstrap confidence intervals throughout this paper use a standard recursive residual bootstrap resampling the VAR residuals, which provides a non-parametric approximation to the sampling distribution of the IRFs; the reported 95% intervals are percentile intervals, given by the 2.5th and 97.5th percentiles of the 500 bootstrap replications. Because the residuals are serially correlated (see the diagnostics appendix), the i.i.d. resampling on which this bootstrap rests is an approximation; the direction and significance of the response are therefore primarily assessed via the HAC intervals of the Local Projections, which do not rely on it.
 
 ```{r power-analysis, cache=TRUE}
 # Monte Carlo Power Analysis for Granger Causality
@@ -452,7 +484,11 @@ for(i in 1:n_sim) {
 power_est <- sig_count / n_sim
 ```
 
-The simulation reveals that with our sample size and a trivariate VAR(2) structure, the probability of rejecting the null of no Granger causality for a moderate effect size is approximately `r round(power_est * 100, 1)`%. This suggests that our failure to reject the null for the observed data is an "informative zero" --- implying that any existing transmission is likely too weak to be distinguishable from noise at short horizons.
+A key concern in interpreting non-significant results is whether the test has sufficient statistical power to detect meaningful effects. The power of the Granger test is assessed by Monte Carlo simulation. The data-generating process (DGP) is a stylized trivariate VAR(1), not the estimated model:
+$$
+\mathbf{Y}_t = \begin{pmatrix} 0.3 & 0 & 0 \\ 0.2 & 0.4 & 0 \\ 0.25 & 0.15 & 0.4 \end{pmatrix} \mathbf{Y}_{t-1} + \mathbf{e}_t, \qquad \mathbf{e}_t \sim \mathcal{N}(\mathbf{0},\, 0.1^2\, \mathbf{I}_3),
+$$
+with the variables ordered as in the baseline VAR, so that the coefficient of 0.25 on lagged WTI returns in the investment equation defines a moderate effect size. Each of 500 simulated samples of $n = 130$ observations is estimated as a VAR(2), and power is the share of samples in which the joint Granger test of non-causality from WTI returns to the other two variables rejects at the 5% level. The probability of rejection for a moderate effect size is `r round(power_est * 100, 1)`%. Because the DGP is stylized, this shows only that a sample of this length can detect an effect of this size; it is not a power calculation for the estimated system.
 
 ```{r estimacion-var, include=FALSE}
 modelo_var <- VAR(datos_var, p = 2, type = "const")
@@ -476,7 +512,7 @@ sd_wti_pct <- formatC(sd(datos_var[, "d_wti"]) * 100,  format = "f", digits = 2)
 
 ```
 
-The Granger tests indicate that the fiscal balance carries strong **Granger-causal content** for the system's joint dynamics ($p < 0.0001$), while WTI returns ($p = `r pval_gr`$) do not Granger-cause the other variables at the two-month horizon. The Granger test does not establish structural causality; it indicates whether lagged values of one variable help predict another, net of its own lags. The strong result for the fiscal balance is therefore interpreted as evidence that the state's overall liquidity position is a leading indicator for the system, consistent with the fiscal-transmission channel. The absence of short-run Granger causality from WTI returns is consistent with a delayed transmission mechanism in which oil-price innovations take several months to propagate through the procurement pipeline.
+The Granger tests indicate that the fiscal balance carries strong predictive content for the system's joint dynamics ($p < 0.0001$), while WTI returns ($p = `r pval_gr`$) do not Granger-cause the other variables with two lags. This result is sensitive to the specification: in the four-variable system with NFPS revenues, lagged WTI returns predict public investment at the 5% level, and at the 10% level when a COVID-19 dummy is added (Section \@ref(revenue-var)). The Granger test does not establish structural causality; it indicates whether lagged values of one variable help predict another, net of its own lags. The strong result for the fiscal balance should be read mainly as a reflection of the accounting relationship between the balance and investment and of the concentration of spending at the end of the year, rather than as evidence of a transmission channel; a non-rejection for WTI returns, in turn, is not evidence for any particular mechanism.
 
 ## Model Diagnostics
 
@@ -499,9 +535,9 @@ All characteristic roots lie strictly inside the unit circle (maximum modulus $=
 
 ## Impulse Response Functions: Baseline Model
 
-We estimate the response of log public investment to a one-standard-deviation innovation in each shock. For WTI returns, a standard deviation innovation corresponds to a monthly price change of approximately `r round(sd(dl_wti)*100, 2)`%.
+We estimate the response of log public investment to a one-standard-deviation innovation in each shock. For WTI returns, a one-standard-deviation orthogonalized innovation corresponds to a monthly price change of approximately `r shock_pct`%.
 
-```{r irf-wti-plot, fig.cap="Orthogonalized IRF: response of log public investment to a one-standard-deviation WTI shock. Dashed red lines: 95\\% wild bootstrap confidence interval (500 runs).", fig.align='center', fig.pos="H", out.width="65%", fig.height=4}
+```{r irf-wti-plot, fig.cap="Orthogonalized IRF: response of log public investment to a one-standard-deviation WTI shock. Dashed red lines: 95\\% bootstrap confidence interval (500 runs). The horizontal axis shows the horizon $h$ in months; $h = 0$ is the impact month (Month 1 in the text).", fig.align='center', fig.pos="H", out.width="65%", fig.height=4}
 irf_wti <- irf(modelo_var, impulse = "d_wti", response = "inv",
                n.ahead = 12, boot = TRUE, ci = 0.95, runs = 500)
 plot_irf(irf_wti,
@@ -531,16 +567,16 @@ peak_pct <- round(peak_v * 100, 2)
 irf_vals_b <- irf_bal$irf$bal
 peak_m_b   <- which.max(irf_vals_b)
 peak_v_b   <- round(max(irf_vals_b), 4)
+stopifnot(irf_vals_b[1] < 0)   # the prose states a negative impact response
 ```
 
-The response to a **WTI shock** peaks at month `r peak_m` with a coefficient of `r peak_v` (approximately `r peak_pct`% in log-point terms; Figure \@ref(fig:irf-wti-plot)). The estimated peak response is economically non-negligible --- a peak of `r peak_v` log points in response to a one-standard-deviation WTI innovation, a roughly one-for-one response in percentage terms --- but direct numerical comparison with existing studies is difficult because the literature reports effects using different normalizations, fiscal aggregates, monetary regimes, and shock definitions. For orientation, @pieschacon2012 provides structural evidence of oil-price transmission to fiscal variables in Mexico and Norway --- economies with independent monetary policy and sovereign wealth funds --- and documents adjustment patterns of a broadly similar sign and timing. Our estimated response, while consistent in sign, is likely attenuated relative to oil exporters with flexible exchange rates, as Ecuador's dollarization forecloses the expenditure-switching channel and the refined-fuel subsidy partly offsets the fiscal windfall. We therefore interpret the magnitude primarily within the present model and compare the sign, timing, and persistence of the response with prior evidence. Throughout this document we distinguish between the joint predictive evidence for WTI returns, which is weak at short horizons, and the economic magnitude of the estimated peak response, which is not negligible; the two characterizations are complementary rather than contradictory.
+The response to a **WTI shock** peaks at month `r peak_m`, at `r peak_v` log points (approximately `r peak_pct`%; Figure \@ref(fig:irf-wti-plot)). The estimated peak response is economically non-negligible --- a peak of `r peak_v` log points in response to a one-standard-deviation WTI innovation, a roughly one-for-one response in percentage terms --- but direct numerical comparison with existing studies is difficult because the literature reports effects using different normalizations, fiscal aggregates, monetary regimes, and shock definitions. For orientation, @pieschacon2012 provides structural evidence of oil-price transmission to fiscal variables in Mexico and Norway --- economies with independent monetary policy and sovereign wealth funds --- and documents adjustment patterns of a broadly similar sign and timing. Our estimated response, while consistent in sign, is likely attenuated relative to oil exporters with flexible exchange rates, as Ecuador's dollarization forecloses the expenditure-switching channel and the refined-fuel subsidy partly offsets the fiscal windfall. We therefore interpret the magnitude primarily within the present model and compare the sign, timing, and persistence of the response with prior evidence. Throughout this document we distinguish between the joint predictive evidence for WTI returns, which is weak at short horizons, and the economic magnitude of the estimated peak response, which is not negligible; the two characterizations are complementary rather than contradictory.
 
-The response to a **Fiscal Balance shock** is more immediate: Figure \@ref(fig:irf-bal-plot) shows that investment responds negatively at horizon 1 before turning positive and peaking at month `r peak_m_b`. The initial negative response at month 1 likely reflects the mechanical accounting relationship between the two variables (investment is a component of the expenditure side of the Resultado Global), while the positive peak from month 2 onwards is consistent with a behavioral liquidity channel. The transience of both impulses highlights the limited durability of commodity-driven fiscal space in a heavily indebted, dollarized economy.
+The response to a **Fiscal Balance shock** is more immediate: Figure \@ref(fig:irf-bal-plot) shows that public investment responds negatively on impact (Month 1) before turning positive and peaking at Month `r peak_m_b`. The initial negative response at month 1 likely reflects the mechanical accounting relationship between the two variables (investment is a component of the expenditure side of the Resultado Global), while the positive peak from month 2 onwards is consistent with a behavioral liquidity channel.
 
 ## Local Projections: Robustness and Asymmetry
 
-To address the potential for misspecification in the VAR framework, we estimate the dynamic response of public investment using Local Projections (LP). Figure \@ref(fig:lp-symmetric-plot) presents the symmetric LP IRF,
- which confirms the baseline result: a positive but delayed response that peaks around month 3 and fades within a semester.
+To address the potential for misspecification in the VAR framework, we estimate the dynamic response of public investment using Local Projections (LP). Figure \@ref(fig:lp-symmetric-plot) presents the symmetric LP IRF.
 
 ```{r lp-estimation, include=FALSE}
 # Tidy a fitted lm using a supplied covariance matrix, mirroring the columns
@@ -561,7 +597,8 @@ tidy_hac <- function(mod, V, level = 0.95) {
 }
 
 # LP estimation function (Symmetric)
-estimate_lp <- function(data, h_max = 12, p = 2, shock_col = "d_wti", dep_col = "inv", exog = NULL) {
+estimate_lp <- function(data, h_max = 12, p = 2, shock_col = "d_wti", dep_col = "inv", exog = NULL,
+                        bal_t = FALSE) {
   res <- map_dfr(0:h_max, function(h) {
     df_temp <- data
     df_temp$y_lead <- dplyr::lead(data[[dep_col]], h)
@@ -570,7 +607,10 @@ estimate_lp <- function(data, h_max = 12, p = 2, shock_col = "d_wti", dep_col = 
     lags_str  <- paste(c(lags_list, lags_bal), collapse = " + ")
     shock_lags_list <- map_chr(1:p, ~ paste0("dplyr::lag(", shock_col, ", ", .x, ")"))
     shock_lags      <- paste(shock_lags_list, collapse = " + ")
-    f_str <- paste0("y_lead ~ ", shock_col, " + bal + ", lags_str, " + ", shock_lags)
+    # Without the contemporaneous balance (bal_t = FALSE, the baseline) this is the
+    # LP counterpart of the recursive VAR with WTI returns ordered first
+    # (Plagborg-Moller and Wolf, 2021); bal_t = TRUE adds it as a robustness check.
+    f_str <- paste0("y_lead ~ ", shock_col, if (bal_t) " + bal + " else " + ", lags_str, " + ", shock_lags)
     if (!is.null(exog)) f_str <- paste0(f_str, " + ", exog)
     mod <- lm(as.formula(f_str), data = df_temp)
     # Newey-West HAC at bandwidth h + 1: the overlapping windows of the LP
@@ -584,7 +624,8 @@ estimate_lp <- function(data, h_max = 12, p = 2, shock_col = "d_wti", dep_col = 
 }
 
 # LP estimation function (Asymmetric Joint)
-estimate_lp_asym <- function(data, h_max = 12, p = 2, dep_col = "inv", exog = "d_covid") {
+estimate_lp_asym <- function(data, h_max = 12, p = 2, dep_col = "inv", exog = "d_covid",
+                             bal_t = FALSE) {
   res <- map_dfr(0:h_max, function(h) {
     df_temp <- data
     df_temp$y_lead <- dplyr::lead(data[[dep_col]], h)
@@ -593,7 +634,7 @@ estimate_lp_asym <- function(data, h_max = 12, p = 2, dep_col = "inv", exog = "d
     lags_str  <- paste(c(lags_list, lags_bal), collapse = " + ")
     shock_lags_pos <- paste(map_chr(1:p, ~ paste0("dplyr::lag(d_wti_pos, ", .x, ")")), collapse = " + ")
     shock_lags_neg <- paste(map_chr(1:p, ~ paste0("dplyr::lag(d_wti_neg, ", .x, ")")), collapse = " + ")
-    f_str <- paste0("y_lead ~ d_wti_pos + d_wti_neg + bal + ", lags_str, " + ", shock_lags_pos, " + ", shock_lags_neg, " + ", exog)
+    f_str <- paste0("y_lead ~ d_wti_pos + d_wti_neg + ", if (bal_t) "bal + " else "", lags_str, " + ", shock_lags_pos, " + ", shock_lags_neg, " + ", exog)
     mod <- lm(as.formula(f_str), data = df_temp)
     
     # Newey-West HAC at bandwidth h + 1 (same convention as the symmetric LP)
@@ -684,6 +725,40 @@ get_scaled  <- function(tm, h) round(lp_asym_scaled$response_scaled[
                  lp_asym_scaled$term == tm & lp_asym_scaled$horizon == h], 3)
 asym_m3_pos <- get_scaled("d_wti_pos", 2)
 asym_m3_neg <- get_scaled("d_wti_neg", 2)
+sym_rej_p   <- round(lp_sym_tests$pval_symmetry[lp_sym_tests$pval_symmetry < 0.05], 3)
+
+# Symmetric LP at the peak month (Month 3 = h = 2), quoted in the text.
+lp_m3    <- lp_sym_scaled[lp_sym_scaled$horizon == 2, ]
+lp_m3_v  <- round(lp_m3$response_scaled, 3)
+lp_m3_lo <- round(lp_m3$lower_scaled, 3)
+lp_m3_hi <- round(lp_m3$upper_scaled, 3)
+lp_m3_p  <- round(lp_m3$p.value, 3)
+
+# Robustness (R3): the same LPs with the contemporaneous balance among the controls.
+lp_sym_bt   <- estimate_lp(df_lp, h_max = 12, p = 2, exog = "d_covid", bal_t = TRUE)
+lpbt_m3     <- lp_sym_bt[lp_sym_bt$horizon == 2, ]
+lpbt_m3_v   <- round(lpbt_m3$estimate  * shock_wti, 3)
+lpbt_m3_lo  <- round(lpbt_m3$conf.low  * shock_wti, 3)
+lpbt_m3_hi  <- round(lpbt_m3$conf.high * shock_wti, 3)
+lp_asym_bt  <- estimate_lp_asym(df_lp, h_max = 12, p = 2, exog = "d_covid", bal_t = TRUE)
+asym_bt     <- function(tm) lp_asym_bt$estimate[lp_asym_bt$term == tm & lp_asym_bt$horizon == 2]
+asymbt_m3_pos <- round( asym_bt("d_wti_pos") * shock_wti, 3)
+asymbt_m3_neg <- round(-asym_bt("d_wti_neg") * shock_wti, 3)
+symbt_m3    <- round(lp_asym_bt$pval_symmetry[lp_asym_bt$horizon == 2][1], 3)
+stopifnot(which.max(lp_sym_bt$estimate) == 3, lpbt_m3$p.value < 0.01,          # "essentially unchanged"
+          abs(lpbt_m3_v - lp_m3_v) < 0.01,
+          abs(asymbt_m3_neg - asym_m3_neg) < 0.01, abs(asymbt_m3_pos - asym_m3_pos) < 0.01,
+          symbt_m3 >= 0.05)                                                     # "nearly unchanged"
+
+# The prose below states these qualitative facts in words; knitting fails if
+# any of them stops being true.
+neg <- function(h) lp_asym_scaled$response_scaled[lp_asym_scaled$term == "d_wti_neg" & lp_asym_scaled$horizon %in% h]
+pos <- function(h) lp_asym_scaled$response_scaled[lp_asym_scaled$term == "d_wti_pos" & lp_asym_scaled$horizon %in% h]
+p_neg <- lp_asym_scaled$p.value[lp_asym_scaled$term == "d_wti_neg" & lp_asym_scaled$horizon >= 4]
+stopifnot(which.max(lp_sym_scaled$response_scaled) == 3, lp_m3$p.value < 0.01,
+          all(neg(1:3) < 0), all(abs(neg(1:3)) > abs(pos(1:3))),   # months 2 to 4
+          mean(neg(4:12) > 0) > 0.5, mean(p_neg >= 0.05) > 0.5,     # beyond month 4
+          length(sym_rej) == 1, sym_rej == 13, neg(12) > 0, pos(12) > neg(12))
 ```
 
 ```{r lp-symmetric-plot, fig.cap="Symmetric Local Projections: response of log public investment to a one-standard-deviation WTI innovation (same normalization as the VAR IRFs). LP coefficients and confidence intervals are rescaled by the standard deviation of the WTI innovation used in the Cholesky decomposition. Shaded area: 95\\% Newey-West HAC confidence intervals.", fig.align='center', fig.pos="H", out.width="65%", fig.height=4}
@@ -694,13 +769,15 @@ ggplot(lp_sym_scaled, aes(x = horizon, y = response_scaled)) +
   scale_x_continuous(breaks = 0:12) +
   theme_minimal(base_size = 12) +
   labs(title = "Local Projections (Symmetric)",
-       x = "Horizon (Months)",
+       x = "Horizon (months)",
        y = "Response to a one-SD WTI innovation (log-points)")
 ```
 
+The Local Projections confirm the baseline result: the response also peaks at month 3, at `r lp_m3_v` log points, with a 95% HAC confidence interval of [`r lp_m3_lo`, `r lp_m3_hi`] ($p = `r lp_m3_p`$). Including the contemporaneous fiscal balance among the controls leaves this result essentially unchanged: the response peaks at month 3 at `r lpbt_m3_v` log points (95% HAC interval [`r lpbt_m3_lo`, `r lpbt_m3_hi`]).
+
 A key component of this identification strategy is the analysis of **asymmetry**. Does the government react differently to oil price windfalls compared to price collapses? We estimate a joint Local Projections model and perform a formal Wald test for each horizon $H_0: \beta_h^+ = \beta_h^-$. Figure \@ref(fig:lp-asymmetric-plot) displays the IRFs for positive and negative shocks.
 
-```{r lp-asymmetric-plot, fig.cap="Asymmetric Local Projections: responses of log public investment to positive (left) and negative (right) WTI shocks, normalized to the same one-standard-deviation WTI innovation used in the VAR IRFs. LP coefficients and confidence intervals are rescaled by the standard deviation of the WTI innovation used in the Cholesky decomposition; for the negative-shock panel the response is evaluated at $-s$ because $\\Delta lx_t^- = \\min(0, \\Delta lx_t)$. Both panels share the same vertical scale. Shaded areas: 95\\% Newey-West HAC confidence intervals.", fig.align='center', fig.pos="H", out.width="70%", fig.height=5}
+```{r lp-asymmetric-plot, fig.cap="Asymmetric Local Projections: responses of log public investment to a one-standard-deviation negative (left) and positive (right) WTI shock, with the same normalization as the VAR IRFs; the left panel shows the response to a fall in the WTI price. Both panels share the same vertical scale. Shaded areas: 95\\% Newey-West HAC confidence intervals.", fig.align='center', fig.pos="H", out.width="70%", fig.height=5}
 # Compute a common y-axis range from the rescaled bounds (shared scale across panels)
 y_range <- range(c(lp_asym_scaled$lower_scaled, lp_asym_scaled$upper_scaled), na.rm = TRUE)
 y_pad   <- diff(y_range) * 0.05
@@ -716,11 +793,11 @@ ggplot(lp_asym_scaled, aes(x = horizon, y = response_scaled, color = Shock, fill
   theme(legend.position = "none",
         panel.grid.minor = element_blank()) +
   labs(title = "Asymmetric Fiscal Response (Local Projections Joint Model)",
-       x = "Horizon (Months)",
+       x = "Horizon (months)",
        y = "Response to a one-SD WTI innovation (log-points)")
 ```
 
-The results reveal a pronounced asymmetry in the point estimates. At month 3, a **negative shock (WTI-)** is associated with a contraction of `r asym_m3_neg` log points in public investment, against `r asym_m3_pos` log points for a **positive shock (WTI+)** of the same magnitude --- an order of magnitude larger, and consistent with the institutional lag narrative. The Wald test for equality of the two coefficients, however, does not reject symmetry at this horizon ($p = `r sym_m3`$); at the 5% level symmetry is rejected only at `r sym_rej_txt`, where the ordering of the two responses reverses. We therefore read this heightened sensitivity to price falls as a descriptive feature of the estimated responses at short horizons, characteristic of the fiscal consolidation regime of the post-2015 decade, rather than as a statistically established structural asymmetry.
+The results reveal an asymmetry in the point estimates. At month 3, a **negative shock (WTI-)** is associated with a contraction of `r sprintf("%.3f", asym_m3_neg)` log points in public investment, against `r sprintf("%.3f", asym_m3_pos)` log points for a **positive shock (WTI+)** of the same magnitude. The Wald test for equality of the two coefficients, however, does not reject symmetry at this horizon ($p = `r sym_m3`$). We therefore read this heightened sensitivity to price falls as a descriptive feature of the estimated responses at short horizons, characteristic of the fiscal consolidation regime of the post-2015 decade, rather than as a statistically established structural asymmetry. The pattern is also confined to short horizons: beyond month 4 the responses to negative shocks are mostly positive and imprecisely estimated, and the only horizon at which symmetry is rejected at the 5% level (month `r sym_rej`, $p = `r sym_rej_p`$) does not reflect a sharper contraction after negative shocks. Including the contemporaneous balance among the controls leaves these estimates nearly unchanged ($`r sprintf("%.3f", asymbt_m3_neg)`$ and $`r sprintf("%.3f", asymbt_m3_pos)`$ at month 3; symmetry $p = `r symbt_m3`$).
 
 ## Forecast Error Variance Decomposition
 
@@ -746,7 +823,7 @@ kable(tab_fevd, booktabs = TRUE, caption = "FEVD: Share of forecast variance of 
   kable_styling(latex_options = c("hold_position", "striped"))
 ```
 
-The FEVD indicates that the relative importance of shocks varies across horizons. At the one-month horizon, fiscal-balance innovations account for the largest share of forecast-error variance in public investment (`r fevd_bal_1m`%), while WTI innovations explain only `r fevd_wti_1m`%. From three to twelve months, investment's own innovations explain slightly more than half of the variance, while the fiscal balance remains a substantial secondary component and WTI innovations rise to approximately `r round(fevd_wti_12m)`% by month 12 (Table \@ref(tab:tabla-fevd)). This pattern suggests that oil prices do not mechanically dominate public-investment dynamics. Instead, the results are consistent with a fiscally mediated process in which liquidity conditions and investment inertia both matter. The own-innovation component should be interpreted as model-based persistence and omitted shocks, not as direct evidence of institutional factors.
+The FEVD indicates that the relative importance of shocks varies across horizons. At the one-month horizon, fiscal-balance innovations account for the largest share of forecast-error variance in public investment (`r fevd_bal_1m`%), while WTI innovations explain only `r fevd_wti_1m`%. This one-month share depends on the Cholesky ordering, which assigns the whole contemporaneous correlation between the balance and investment to the balance shock, and it mainly reflects the accounting relationship between the two series and the concentration of spending at the end of the year rather than a transmission channel; the WTI share does not depend on the ordering of the fiscal variables. From three to twelve months, investment's own innovations explain slightly more than half of the variance, while the fiscal balance remains a substantial secondary component and WTI innovations rise to approximately `r round(fevd_wti_12m)`% by month 12 (Table \@ref(tab:tabla-fevd)). This pattern suggests that oil prices do not mechanically dominate public-investment dynamics. The own-innovation component should be interpreted as model-based persistence and omitted shocks, not as direct evidence of institutional factors.
 
 ## Robustness: COVID-19 Control and VAR(12)
 
@@ -809,6 +886,10 @@ tab_comp <- tibble(
   `Approx. response (%)`    = c(peak_pct, peak_p_cv, peak_p_12)
 )
 
+# Full-sample CI at peak month (from irf_wti already computed above)
+fs_lo <- round(irf_wti$Lower$d_wti[peak_m], 4)
+fs_hi <- round(irf_wti$Upper$d_wti[peak_m], 4)
+
 kable(tab_comp,
       booktabs = TRUE,
       linesep  = "",
@@ -821,34 +902,320 @@ kable(tab_comp,
   column_spec(2:5, width = "2.4cm")
 ```
 
-*Note: Values in the last column are the peak responses of public investment, in log points, to a one-standard-deviation innovation in WTI returns (the orthogonalized innovation has a standard deviation of `r shock_pct`%; for reference, the unconditional standard deviation of monthly WTI log-changes is `r sd_wti_pct`%). These are approximate percentage changes, not elasticities with respect to a 1% oil-price increase.*
+*Note: Values in the last column are the peak responses of public investment to a one-standard-deviation innovation in WTI returns (the orthogonalized innovation has a standard deviation of `r shock_pct`%; for reference, the unconditional standard deviation of monthly WTI log-changes is `r sd_wti_pct`%), multiplied by 100. These are approximate percentage changes, not elasticities with respect to a 1% oil-price increase. Peak Month follows a one-based convention in which Month 1 denotes the impact month (horizon $h=0$); the peak at Month 3 therefore corresponds to $h=2$. For the baseline, the 95% bootstrap interval at the peak month is [`r fs_lo`, `r fs_hi`]. This is a pointwise interval evaluated at the peak month only; it is therefore not equivalent to the joint Granger test in the second column, which evaluates all lags of WTI returns simultaneously. The two statistics answer different questions and need not agree.*
 
 Table \@ref(tab:tabla-comparacion) summarizes the three specifications (see also Figures \@ref(fig:irf-covid-fig-plot) and \@ref(fig:irf-var12-fig-plot)).
- The baseline and COVID-dummy models consistently fail to reject Granger non-causality ($p = `r pval_gr`$ and $p = `r pval_gr_cv`$ respectively), supporting the institutional friction narrative. Notably, the VAR(12) specification rejects Granger non-causality at the 1% level ($p = `r pval_gr_12`$), suggesting that WTI price information does carry predictive content for public investment when sufficiently long lag structures are considered --- consistent with the multi-month bureaucratic pipeline described above. This finding qualifies rather than overturns the baseline result: when up to twelve monthly lags are included, lagged WTI returns contain additional predictive information for public investment. This result supports a delayed transmission but does not identify a specific 6--12-month response window, as the rejection may be driven by early lags in the joint test. The COVID-dummy model yields an attenuated peak response (`r peak_p_cv`%), confirming that the pandemic episode introduced upward bias in the baseline. Across all specifications the direction of the peak response is positive and the impulse remains bounded within the 12-month horizon.
+ The baseline and COVID-dummy models do not reject Granger non-causality ($p = `r pval_gr`$ and $p = `r pval_gr_cv`$, respectively); a non-rejection is not evidence for any particular mechanism. Notably, the VAR(12) specification rejects Granger non-causality at the 1% level ($p = `r pval_gr_12`$), suggesting that WTI price information does carry predictive content for public investment when sufficiently long lag structures are considered --- consistent with the multi-month bureaucratic pipeline described above. This finding qualifies rather than overturns the baseline result: when up to twelve monthly lags are included, lagged WTI returns contain additional predictive information for public investment. This result supports a delayed transmission but does not identify a specific 6--12-month response window, as the rejection may be driven by early lags in the joint test. The COVID-dummy model yields an attenuated peak response (`r peak_p_cv`%), suggesting that the pandemic episode contributes to the baseline magnitude. Across all specifications the direction of the peak response is positive and the impulse remains bounded within the 12-month horizon.
 
-Regarding residual diagnostics, the VAR(2) is retained as a parsimonious benchmark, but its residual autocorrelation implies that its point magnitudes should be interpreted cautiously. The VAR(12) captures a richer lag structure and yields directionally similar impulse responses; however, it also fails to pass the Portmanteau serial-correlation diagnostic in this relatively short monthly sample ($p = `r pval_port_12`$). Robustness therefore does not rest on the VAR(12) having superior diagnostics, but on the directional consistency across three independent specifications: VAR(2), VAR(12), and Local Projections estimated with Newey--West HAC standard errors. We place greater weight on the conclusions common to all three --- specifically, the positive direction and the delayed timing of the investment response.
+```{r var1, include=FALSE}
+# VAR(1), the order selected by SC (R3: lag selection). The bootstrap runs
+# inside withr::with_seed so that the random-number stream of the rest of the
+# document, and with it every interval already reported, is unchanged.
+modelo_var1 <- VAR(datos_var, p = p_sc, type = "const")
+irf_1 <- withr::with_seed(123,
+  irf(modelo_var1, impulse = "d_wti", response = "inv",
+      n.ahead = 12, boot = TRUE, ci = 0.95, runs = 500))
+peak_m_1  <- which.max(irf_1$irf$d_wti)
+peak_v_1  <- round(max(irf_1$irf$d_wti), 3)
+peak_lo_1 <- round(irf_1$Lower$d_wti[peak_m_1], 3)
+peak_hi_1 <- round(irf_1$Upper$d_wti[peak_m_1], 3)
+# LP with a single lag of each control
+lp1    <- estimate_lp(df_lp, h_max = 12, p = 1, exog = "d_covid")
+lp1_m3 <- round(lp1$estimate[lp1$horizon == 2] * shock_wti, 3)
+# The prose states these facts in words; knitting fails if they stop holding.
+stopifnot(p_sc == 1, peak_m_1 == 3, peak_lo_1 > 0,
+          max(irf_1$irf$d_wti) / peak_v > 0.4, max(irf_1$irf$d_wti) / peak_v < 0.65,  # "about half"
+          which.max(lp1$estimate) == 3)
+```
 
-# Sub-period Analysis: Institutional Heterogeneity
+Regarding residual diagnostics, the VAR(2) is retained as a parsimonious benchmark, but its residual autocorrelation implies that its point magnitudes should be interpreted cautiously. The VAR(12) captures a richer lag structure and yields directionally similar impulse responses; however, it also fails to pass the Portmanteau serial-correlation diagnostic in this relatively short monthly sample ($p = `r pval_port_12`$). Robustness therefore does not rest on the VAR(12) having superior diagnostics, but on the directional consistency across three independent specifications: VAR(2), VAR(12), and Local Projections estimated with Newey--West HAC standard errors. We place greater weight on the conclusions common to all three --- specifically, the positive direction of the investment response and its peak within the first quarter. The VAR(1) selected by SC also places the peak at month 3, at `r peak_v_1` log points (95% bootstrap interval [`r peak_lo_1`, `r peak_hi_1`]), about half the VAR(2) peak, whereas a Local Projection with a single lag of each control peaks at month 3 with `r lp1_m3` log points; the timing is therefore robust to the lag order, while the magnitudes should be read as indicative.
+
+## Robustness: Omitted Fiscal Revenues {#revenue-var}
+
+```{r var4-datos, include=FALSE}
+# Four-variable robustness VAR: NFPS total revenue (dl_rev, defined in the setup
+# chunk) is added as the first fiscal link of the transmission chain. The
+# baseline VAR(2) is left unchanged.
+adf_rev_lvl  <- adf.test(l_rev)
+kpss_rev_lvl <- ur.kpss(l_rev, type = "mu", lags = "short")
+adf_rev_dif  <- adf.test(dl_rev)
+pval_rev_lvl  <- round(adf_rev_lvl$p.value, 4)
+kpss_rev_stat <- round(kpss_rev_lvl@teststat, 4)
+pval_rev_dif  <- round(adf_rev_dif$p.value, 4)
+
+datos_var4 <- cbind(dl_wti, dl_rev, ts_bal_adj, l_inv_adj)
+colnames(datos_var4) <- c("d_wti", "d_rev", "bal", "inv")
+
+modelo_var4    <- VAR(datos_var4, p = 2, type = "const")
+modelo_var4_cv <- VAR(datos_var4, p = 2, type = "const",
+                      exogen = matrix(d_covid, ncol = 1,
+                                      dimnames = list(NULL, "d_covid")))
+
+# Granger test restricted to the investment equation: H0 is that the lags of
+# WTI returns do not enter the investment equation. causality() tests the lags
+# of WTI in all other equations jointly, which in the four-variable system is
+# dominated by the revenue equation, so the equation-level F test is reported.
+granger_eq <- function(modelo, eq, causa = "d_wti") {
+  ecu  <- modelo$varresult[[eq]]
+  r    <- paste0(causa, ".l", seq_len(modelo$p))
+  b    <- coef(ecu)[r]
+  V    <- vcov(ecu)[r, r]
+  Fst  <- as.numeric(t(b) %*% solve(V) %*% b) / length(r)
+  pf(Fst, length(r), df.residual(ecu), lower.tail = FALSE)
+}
+pval_inv_base  <- round(granger_eq(modelo_var,     "inv"), 4)
+pval_inv_var4  <- round(granger_eq(modelo_var4,    "inv"), 4)
+pval_inv_var4c <- round(granger_eq(modelo_var4_cv, "inv"), 4)
+pval_inv_cv    <- round(granger_eq(modelo_covid,   "inv"), 4)
+pval_rev_var4  <- granger_eq(modelo_var4, "d_rev")
+pval_blk_var4  <- causality(modelo_var4, cause = "d_wti")$Granger$p.value
+pval_port_var4 <- serial.test(modelo_var4, lags.pt = 20,
+                              type = "PT.asymptotic")$serial$p.value
+```
+
+```{r irf-var4-plot, fig.cap="Orthogonalized IRF: response of log public investment to a one-standard-deviation WTI shock, four-variable VAR(2) including NFPS revenue (ordering: WTI, revenue, balance, investment). Dashed red lines: 95\\% bootstrap confidence interval (500 runs).", fig.align='center', fig.pos="H", out.width="65%", fig.height=4}
+# with_seed keeps the random-number stream of the rest of the document intact,
+# so adding this robustness block does not move any interval reported earlier.
+irf_var4 <- withr::with_seed(123,
+  irf(modelo_var4, impulse = "d_wti", response = "inv",
+      n.ahead = 12, boot = TRUE, ci = 0.95, runs = 500))
+irf_var4_cv <- withr::with_seed(123,
+  irf(modelo_var4_cv, impulse = "d_wti", response = "inv",
+      n.ahead = 12, boot = TRUE, ci = 0.95, runs = 500))
+plot_irf(irf_var4,
+         impulse_name  = "d_wti",
+         response_name = "inv",
+         main = "Response of public investment to WTI shock (four-variable VAR)",
+         ylab = "Response (log-points)")
+```
+
+```{r tabla-var4}
+resumen_irf <- function(ir) {
+  v <- ir$irf$d_wti[, 1]
+  m <- which.max(v)
+  list(mes = m, pico = round(v[m], 4),
+       lo = round(ir$Lower$d_wti[m, 1], 4), hi = round(ir$Upper$d_wti[m, 1], 4))
+}
+r_base <- list(mes = peak_m, pico = peak_v, lo = fs_lo, hi = fs_hi)
+r_var4 <- resumen_irf(irf_var4)
+r_var4c <- resumen_irf(irf_var4_cv)
+
+fevd_var4    <- fevd(modelo_var4, n.ahead = 12)$inv
+fevd_var4_cv <- fevd(modelo_var4_cv, n.ahead = 12)$inv
+fevd4_wti_12 <- round(fevd_var4[12, "d_wti"] * 100, 2)
+fevd4_rev_12 <- round(fevd_var4[12, "d_rev"] * 100, 2)
+fevd4_bal_1  <- round(fevd_var4[1,  "bal"]   * 100, 2)
+
+# The prose below states these qualitative facts in words; knitting fails if
+# any of them stops being true.
+stopifnot(r_var4$mes == peak_m, r_var4c$mes == peak_m,
+          r_var4$lo > 0, r_var4c$lo > 0,
+          pval_inv_base >= 0.05, pval_inv_var4 < 0.05,
+          pval_inv_cv >= 0.10, pval_inv_var4c >= 0.05, pval_inv_var4c < 0.10,
+          pval_rev_var4 < 1e-4, pval_port_var4 < 0.05,
+          adf_rev_dif$p.value <= 0.01)   # reported as "p < 0.01"
+
+fmt_ci <- function(r) sprintf("[%.4f, %.4f]", r$lo, r$hi)
+fmt_p  <- function(p) ifelse(p < 0.001, "< 0.001", sprintf("%.4f", p))
+
+tab_var4 <- tibble(
+  Statistic = c("Granger, WTI to investment equation (p)",
+                "Peak month",
+                "Peak response (log points)",
+                "95% bootstrap CI at peak",
+                "FEVD of investment: WTI share at 12 months (%)",
+                "FEVD of investment: revenue share at 12 months (%)",
+                "Portmanteau PT (p)"),
+  `Baseline VAR(2)` = c(sprintf("%.4f", pval_inv_base), r_base$mes,
+                        sprintf("%.4f", r_base$pico), fmt_ci(r_base),
+                        sprintf("%.2f", fevd_wti_12m), "--",
+                        fmt_p(prueba_serial$serial$p.value)),
+  `With revenue` = c(sprintf("%.4f", pval_inv_var4), r_var4$mes,
+                     sprintf("%.4f", r_var4$pico), fmt_ci(r_var4),
+                     sprintf("%.2f", fevd4_wti_12), sprintf("%.2f", fevd4_rev_12),
+                     fmt_p(pval_port_var4)),
+  `With revenue and COVID dummy` = c(sprintf("%.4f", pval_inv_var4c), r_var4c$mes,
+                     sprintf("%.4f", r_var4c$pico), fmt_ci(r_var4c),
+                     sprintf("%.2f", fevd_var4_cv[12, "d_wti"] * 100),
+                     sprintf("%.2f", fevd_var4_cv[12, "d_rev"] * 100),
+                     fmt_p(serial.test(modelo_var4_cv, lags.pt = 20,
+                                       type = "PT.asymptotic")$serial$p.value))
+)
+
+kable(tab_var4,
+      booktabs = TRUE,
+      linesep  = "",
+      escape   = TRUE,
+      caption  = "Omitted-variable robustness: baseline VAR(2) and four-variable VAR(2) including NFPS revenue",
+      label    = "tabla-var4") |>
+  kable_styling(latex_options = c("hold_position", "striped"),
+                font_size = 10) |>
+  column_spec(1, width = "5.5cm") |>
+  column_spec(2:4, width = "3cm")
+```
+
+*Note: Four-variable system $\mathbf{Y}_t = (\Delta lx_t,\; \Delta lr_t,\; b_t,\; ly_t)'$, where $lr_t$ is the log of NFPS total revenue, with Cholesky ordering $\Delta lx_t \rightarrow \Delta lr_t \rightarrow b_t \rightarrow ly_t$. The Granger row is an F test that the two lags of WTI returns do not enter the investment equation; because it tests that equation only, it differs from the system-wide test in Table \@ref(tab:tabla-comparacion) ($p = `r pval_gr`$), which tests whether WTI returns jointly predict the balance and investment. Because WTI returns are ordered first, the responses to the WTI shock and the WTI share of the FEVD do not depend on the ordering of the other variables; the revenue share does. Peak Month follows the one-based convention of Table \@ref(tab:tabla-comparacion).*
+
+A recurring concern with a trivariate system is that omitted fiscal variables may bias the estimated transmission. The most direct candidate is government revenue, which is the first link in the transmission chain of Figure \@ref(fig:fig-transmission): oil-price innovations reach the fiscal balance through revenues before they can affect investment. We therefore re-estimate the VAR(2) adding NFPS total revenue, drawn from the same BCE table as the other fiscal series. We use total rather than oil revenue because total revenue is the aggregate that enters the *Resultado Global*, so the check captures both the oil channel and the non-oil revenues that co-move with domestic activity. Log revenue behaves as an $I(1)$ series (ADF $p = `r pval_rev_lvl`$; KPSS statistic `r kpss_rev_stat`), whereas its first difference is stationary (ADF $p < 0.01$), so it enters in log differences. Revenue is ordered after WTI returns and before the balance, following the chain of the transmission channel. This specification is a robustness check and does not replace the baseline.
+
+Table \@ref(tab:tabla-var4) and Figure \@ref(fig:irf-var4-plot) report the results. The sign and timing of the investment response are preserved: the response peaks at month `r r_var4$mes` with `r r_var4$pico` log points, against `r peak_v` in the baseline, and the 95% bootstrap interval at the peak excludes zero. The share of the forecast-error variance of investment attributable to WTI at twelve months is also similar (`r fevd4_wti_12`% against `r fevd_wti_12m`%). The main difference concerns predictive content. In the baseline, the lags of WTI returns do not help predict public investment ($p = `r pval_inv_base`$); once revenues are controlled for, they do ($p = `r pval_inv_var4`$), and they predict revenue itself strongly ($p < 0.0001$). When the COVID-19 dummy is added, the peak month and the exclusion of zero at the peak are preserved, while the predictive content of WTI returns for investment weakens to the 10% level ($p = `r pval_inv_var4c`$, against $p = `r pval_inv_cv`$ in the trivariate model with the same dummy). The predictive content of WTI returns for investment is therefore sensitive to the specification, and it is not a test of mediation: if revenues fully transmitted the oil-price shock, conditioning on them would weaken, not strengthen, the incremental predictive content of WTI returns. The conclusions of this section rest on the sign and timing of the response, which are preserved in all three specifications. As in the baseline, the Portmanteau test rejects the null of no residual serial correlation, so these magnitudes and the F test above are read with the same caution.
+
+# Institutional Heterogeneity Across Administrations
 
 ## Motivation and Sub-period Definition
 
-Ecuador's 2015--2025 window spans four presidential administrations with markedly different fiscal orientations, debt positions, and access to international capital markets. This institutional variation offers an informative comparative framework for testing whether the aggregate procyclicality estimate conceals regime-specific heterogeneity. Table \@ref(tab:subperiodos) summarizes the presidential sub-periods analyzed.
+Ecuador's 2015--2025 window spans four presidential administrations with markedly different fiscal orientations, debt positions, and access to international capital markets. This institutional variation offers an informative comparative framework for testing whether the aggregate procyclicality estimate conceals regime-specific heterogeneity. Table \@ref(tab:subperiodos) summarizes the administrative sub-periods analyzed.
+
+```{r lp-regimen, include=FALSE}
+# Administration of each month, read from the dates of the VAR sample itself
+# (February 2015 onwards, after first-differencing).
+t_var   <- as.numeric(time(datos_var))
+anio    <- floor(t_var + 1e-6)
+mes     <- round((t_var - anio) * 12) + 1
+ym      <- anio * 100 + mes
+regimen <- factor(ifelse(ym <= 201705, "Correa",
+                  ifelse(ym <= 202105, "Moreno", "LassoNoboa")),
+                  levels = c("Correa", "Moreno", "LassoNoboa"))
+meses_reg <- table(regimen)
+
+df_reg <- df_lp |>
+  dplyr::mutate(regimen = regimen,
+                s_C = d_wti * (regimen == "Correa"),
+                s_M = d_wti * (regimen == "Moreno"),
+                s_L = d_wti * (regimen == "LassoNoboa"))
+
+# State-dependent LP: the WTI shock enters interacted with administration
+# indicators (one slope per administration), with administration-specific
+# intercepts and the same controls, lags and Newey-West HAC bandwidth as the
+# symmetric LP. H0 at each horizon: beta_Moreno = beta_LassoNoboa.
+estimate_lp_reg <- function(data, h_max = 12, p = 2, bal_t = FALSE, exog = NULL) {
+  map_dfr(0:h_max, function(h) {
+    d <- data
+    d$y_lead <- dplyr::lead(d$inv, h)
+    lags_str <- paste(c(map_chr(1:p, ~ paste0("dplyr::lag(inv, ", .x, ")")),
+                        map_chr(1:p, ~ paste0("dplyr::lag(bal, ", .x, ")")),
+                        map_chr(1:p, ~ paste0("dplyr::lag(d_wti, ", .x, ")"))),
+                      collapse = " + ")
+    f_str <- paste0("y_lead ~ s_C + s_M + s_L + regimen + ", if (bal_t) "bal + " else "",
+                    lags_str, " + d_covid")
+    if (!is.null(exog)) f_str <- paste0(f_str, " + ", exog)
+    mod   <- lm(as.formula(f_str), data = d)
+    V_hac <- NeweyWest(mod, lag = h + 1, prewhite = FALSE, adjust = TRUE)
+    b <- coef(mod)
+    R <- setNames(rep(0, length(b)), names(b)); R["s_M"] <- 1; R["s_L"] <- -1
+    t_dif <- sum(R * b) / sqrt(as.numeric(t(R) %*% V_hac %*% R))
+    tidy_hac(mod, V_hac) |>
+      dplyr::filter(term %in% c("s_C", "s_M", "s_L")) |>
+      dplyr::mutate(horizon = h, nobs = nobs(mod),
+                    pval_dif = 2 * pt(abs(t_dif), mod$df.residual, lower.tail = FALSE))
+  })
+}
+
+lp_reg <- estimate_lp_reg(df_reg, h_max = 12, p = 2) |>
+  dplyr::mutate(Administration = factor(term, levels = c("s_C", "s_M", "s_L"),
+                  labels = c("Correa (late)", "Moreno", "Lasso/Noboa")),
+                response_scaled = estimate  * shock_wti,
+                lower_scaled    = conf.low  * shock_wti,
+                upper_scaled    = conf.high * shock_wti)
+
+# Quantities quoted in the prose, as one-based months (Month 1 = h = 0).
+meses_txt <- function(h) {
+  m <- sort(h) + 1
+  if (length(m) == 0) return("no month")
+  if (length(m) == 1) return(paste("month", m))
+  paste0("months ", paste(m[-length(m)], collapse = ", "), " and ", m[length(m)])
+}
+reg_sig <- function(tm, signo = c(-1, 1))
+  lp_reg$horizon[lp_reg$term == tm & lp_reg$p.value < 0.05 &
+                 sign(lp_reg$estimate) %in% signo]
+sig_M_txt   <- meses_txt(reg_sig("s_M", 1))
+sig_M_neg   <- reg_sig("s_M", -1)
+sig_M_neg_txt <- meses_txt(sig_M_neg)
+sig_L_txt   <- meses_txt(reg_sig("s_L"))
+sig_C_txt   <- meses_txt(reg_sig("s_C"))
+dif_h       <- unique(lp_reg$horizon[lp_reg$pval_dif < 0.05])
+dif_txt     <- meses_txt(dif_h)
+n_dif       <- length(dif_h)
+n_h         <- length(unique(lp_reg$horizon))
+get_reg     <- function(tm, h, col = "response_scaled")
+                 lp_reg[[col]][lp_reg$term == tm & lp_reg$horizon == h]
+reg_m3_M    <- round(get_reg("s_M", 2), 3)
+reg_m3_pM   <- round(get_reg("s_M", 2, "p.value"), 3)
+reg_m3_L    <- round(get_reg("s_L", 2), 3)
+reg_m3_pL   <- round(get_reg("s_L", 2, "p.value"), 3)
+reg_neg_M   <- round(get_reg("s_M", sig_M_neg), 3)     # significant negative month
+reg_m13_L   <- round(get_reg("s_L", 12), 3)            # Month 13, the last horizon
+# The prose states these facts in words; knitting fails if they stop holding.
+stopifnot(length(sig_M_neg) == 1, sig_M_neg == 8, reg_m3_pM >= 0.05,
+          setequal(reg_sig("s_L", 1), 2), setequal(reg_sig("s_L", -1), 12),
+          reg_m3_L > reg_m3_M, setequal(dif_h, c(0, 12)),
+          all(sapply(dif_h, function(h) get_reg("s_L", h) < get_reg("s_M", h))),  # L/N lower there
+          all(lp_reg$std.error[lp_reg$term == "s_L"] > lp_reg$std.error[lp_reg$term == "s_M"]))  # "less precise"
+# Robustness (R3): the same state-dependent LP with the contemporaneous balance.
+lp_reg_bt    <- estimate_lp_reg(df_reg, h_max = 12, p = 2, bal_t = TRUE)
+get_reg_bt   <- function(tm, h, col = "estimate")
+                  lp_reg_bt[[col]][lp_reg_bt$term == tm & lp_reg_bt$horizon == h]
+regbt_m3_L   <- round(get_reg_bt("s_L", 2) * shock_wti, 3)
+regbt_m3_pL  <- round(get_reg_bt("s_L", 2, "p.value"), 3)
+difbt_txt    <- meses_txt(unique(lp_reg_bt$horizon[lp_reg_bt$pval_dif < 0.05]))
+sig_M_bt     <- lp_reg_bt$horizon[lp_reg_bt$term == "s_M" & lp_reg_bt$p.value < 0.05 &
+                                  lp_reg_bt$estimate > 0]
+stopifnot(all(lp_reg_bt$p.value[lp_reg_bt$term == "s_L"] >= 0.05), regbt_m3_L > 0,
+          length(sig_M_bt) >= 3, difbt_txt != dif_txt)
+# Month-3 Lasso/Noboa estimates with and without b_t: the prose states that they
+# differ by less than the standard error of either (both scaled like the response).
+se_m3_L      <- round(get_reg("s_L", 2, "std.error") * shock_wti, 3)
+sebt_m3_L    <- round(get_reg_bt("s_L", 2, "std.error") * shock_wti, 3)
+stopifnot(abs(reg_m3_L - regbt_m3_L) < min(se_m3_L, sebt_m3_L),
+          reg_m3_pL < 0.05, regbt_m3_pL < 0.10)   # "close to the 5% threshold"
+reg_n_max   <- max(lp_reg$nobs)
+reg_n_min   <- min(lp_reg$nobs)
+```
+
+```{r estacionalidad, include=FALSE}
+# Seasonality (second limitation): month-of-year dummies added to the baseline
+# LP, the VAR(2), the VAR(2) with the COVID-19 dummy, the four-variable VAR and
+# the state-dependent LP. The prose states what survives and what does not;
+# knitting fails if any of those statements stops holding.
+df_lp_mes  <- dplyr::mutate(df_lp,  mes = factor(cycle(dl_wti)))
+df_reg_mes <- dplyr::mutate(df_reg, mes = factor(cycle(dl_wti)))
+lp_mes     <- estimate_lp(df_lp_mes, h_max = 12, p = 2, exog = "d_covid + mes")
+lpmes_m3   <- round(lp_mes$estimate[3] * shock_wti, 3)
+lpmes_m3_p <- round(lp_mes$p.value[3], 3)
+irf_mes <- function(m) withr::with_seed(123,
+  irf(m, impulse = "d_wti", response = "inv", n.ahead = 12, boot = TRUE, ci = 0.95, runs = 500))
+var_mes    <- VAR(datos_var, p = 2, type = "const", season = 12L)
+ir_mes     <- irf_mes(var_mes)
+ir_mes_cv  <- irf_mes(VAR(datos_var, p = 2, type = "const", season = 12L,
+                          exogen = matrix(d_covid, ncol = 1, dimnames = list(NULL, "d_covid"))))
+varmes_m3  <- round(ir_mes$irf$d_wti[3, 1], 3)
+varmes_lo  <- round(ir_mes$Lower$d_wti[3, 1], 3)
+varmes_hi  <- round(ir_mes$Upper$d_wti[3, 1], 3)
+var4mes_p  <- round(granger_eq(VAR(datos_var4, p = 2, type = "const", season = 12L), "inv"), 3)
+lp_reg_mes <- estimate_lp_reg(df_reg_mes, h_max = 12, p = 2, exog = "mes")
+stopifnot(which.max(lp_mes$estimate) == 3, lpmes_m3_p < 0.01,
+          which.max(ir_mes$irf$d_wti[, 1]) == 3, varmes_lo > 0,
+          serial.test(var_mes, lags.pt = 20, type = "PT.asymptotic")$serial$p.value < 0.05,
+          ir_mes_cv$Lower$d_wti[3, 1] < 0,
+          var4mes_p >= 0.10,
+          lp_reg_mes$p.value[lp_reg_mes$term == "s_L" & lp_reg_mes$horizon == 2] >= 0.05)
+```
 
 ```{r tabla-subperiodos}
 tab_sub <- tibble(
   `Administration`   = c("Rafael Correa (late)",
-                          "Lenin Moreno",
+                          "Lenín Moreno",
                           "G. Lasso / D. Noboa"),
-  `Period`           = c("Jan 2015 -- May 2017",
+  `Period`           = c("Feb 2015 -- May 2017",
                           "Jun 2017 -- May 2021",
                           "Jun 2021 -- Nov 2025"),
-  `Eff. obs. (VAR)`  = c("26*", "45", "51"),
-  `WTI context`      = c("Sustained price decline",
-                          "Moderate recovery + pandemic",
-                          "Post-pandemic rebound + correction"),
-  `Fiscal context`   = c("Post-boom contraction, high debt",
-                          "IMF program, austerity",
-                          "Fiscal consolidation, debt restructuring")
+  `Months`           = as.integer(meses_reg),
+  `WTI context`      = c("Declining price",
+                          "Recovery; 2020 collapse",
+                          "Rise to 2022 peak, then decline"),
+  `Fiscal context`   = c("Post-boom contraction",
+                          "IMF program",
+                          "Fiscal consolidation")
 )
 
 kable(tab_sub,
@@ -861,188 +1228,102 @@ kable(tab_sub,
                 font_size = 10) |>
   column_spec(1, width = "3.5cm") |>
   column_spec(2, width = "3.2cm") |>
-  column_spec(3, width = "1.8cm") |>
+  column_spec(3, width = "1.4cm") |>
   column_spec(4, width = "3.5cm") |>
   column_spec(5, width = "3.5cm")
 ```
 
-**Methodological note:** Effective observations are those available to the VAR(2) after first-differencing and lag initialization. The Correa sub-period contains 26 effective VAR observations, below the threshold typically recommended for reliable trivariate VAR inference (approximately 10 observations per estimated parameter; with a VAR(2) on three variables this implies a minimum of roughly 42 observations). Results for this sub-period are reported as indicative and interpreted alongside the IRF plots rather than as standalone point estimates. The Moreno (45 obs.) and Lasso/Noboa (51 obs.) sub-periods exceed that threshold.
+*Note: Months of the estimation sample (February 2015 to November 2025, after first-differencing) that fall under each administration.*
 
-## Sub-period Estimation
+## Estimation on the Full Sample
 
-```{r subperiodos-setup, include=FALSE}
-estimar_sub <- function(wti_sub, bal_sub, inv_sub) {
-  lw  <- log(wti_sub)
-  li  <- log(inv_sub)
-  dlw <- diff(lw)
-  lb2 <- window(bal_sub, start = tsp(dlw)[1])
-  li2 <- window(li,      start = tsp(dlw)[1])
-  dv  <- cbind(dlw, lb2, li2)
-  colnames(dv) <- c("d_wti", "bal", "inv")
-  if (nrow(dv) < 10) return(NULL)
-  mod <- tryCatch(VAR(dv, p = 2, type = "const"), error = function(e) NULL)
-  if (is.null(mod)) return(NULL)
-  ir  <- tryCatch(
-    irf(mod, impulse = "d_wti", response = "inv",
-        n.ahead = 12, boot = TRUE, ci = 0.95, runs = 500),
-    error = function(e) NULL)
-  if (is.null(ir)) return(NULL)
-  vals <- ir$irf$d_wti
-  caus <- tryCatch(causality(mod, cause = "d_wti")$Granger,
-                   error = function(e) NULL)
-  # Report the coefficient of greatest absolute magnitude (preserving sign)
-  idx_peak <- which.max(abs(vals))
-  peak_val  <- vals[idx_peak]
-  list(irf    = ir,
-       vals   = vals,
-       nobs   = mod$obs,
-       peak_m = idx_peak,
-       peak_v = round(peak_val, 4),
-       peak_p = round(peak_val * 100, 2),
-       pval_g = if (!is.null(caus)) round(caus$p.value, 4) else NA)
+Rather than estimating separate VARs on short sub-samples, we estimate a single state-dependent Local Projection [@ramey2018] over the full sample, in which the WTI shock is interacted with administration indicators:
+$$
+ly_{t+h} = \alpha_h + \sum_{g} \beta_h^{g}\, D_t^{g}\, \Delta lx_t + \sum_{g \neq \mathrm{C}} \delta_h^{g}\, D_t^{g} + \boldsymbol{\gamma}_h' \mathbf{x}_t + u_{t+h}, \qquad h = 0, \dots, 12,
+$$
+where $D_t^{g}$ equals one in the months governed by administration $g \in \{\mathrm{C}, \mathrm{M}, \mathrm{LN}\}$ (late Correa, Moreno, Lasso/Noboa), $\delta_h^{g}$ are administration-specific intercepts, and $\mathbf{x}_t$ contains the same controls as the symmetric LP: two lags of $ly_t$, $b_t$, and $\Delta lx_t$, and the COVID-19 dummy. Standard errors are Newey--West HAC with bandwidth $h+1$. Each administration's response is identified from the months it governed, but every regression uses the full sample (`r reg_n_max` observations at $h = 0$ and `r reg_n_min` at $h = 12$), so no regression is estimated on a short sub-sample. At each horizon, a Wald test on the HAC covariance evaluates $H_0\colon \beta_h^{\mathrm{M}} = \beta_h^{\mathrm{LN}}$. Unlike @ramey2018, only the intercept and the shock coefficient vary by administration; the coefficients on the controls are common, which preserves degrees of freedom but assumes that the persistence of the fiscal variables is the same under all three administrations.
+
+```{r tabla-lp-regimen}
+fmt_reg <- function(tm) {
+  x <- lp_reg[lp_reg$term == tm, ]
+  ifelse(x$p.value < 0.001,
+         sprintf("%.3f (<0.001)", x$response_scaled),
+         sprintf("%.3f (%.3f)", x$response_scaled, x$p.value))
 }
-
-r1 <- estimar_sub(window(ts_wti, c(2015,1), c(2017,5)),
-                  window(ts_bal, c(2015,1), c(2017,5)),
-                  window(ts_inv, c(2015,1), c(2017,5)))
-r2 <- estimar_sub(window(ts_wti, c(2017,6), c(2021,5)),
-                  window(ts_bal, c(2017,6), c(2021,5)),
-                  window(ts_inv, c(2017,6), c(2021,5)))
-r3 <- estimar_sub(window(ts_wti, c(2021,6), c(2025,11)),
-                  window(ts_bal, c(2021,6), c(2025,11)),
-                  window(ts_inv, c(2021,6), c(2025,11)))
-
-# Effective observations actually used by each sub-period VAR(2), i.e. after
-# first-differencing and lag initialization. Quoted in the Limitations.
-sub_obs     <- vapply(list(r1, r2, r3),
-                      function(z) if (is.null(z)) NA_integer_ else as.integer(z$nobs),
-                      integer(1))
-sub_obs_min <- min(sub_obs, na.rm = TRUE)
-sub_obs_max <- max(sub_obs, na.rm = TRUE)
-```
-
-```{r irf-sub2-plot, fig.cap="Orthogonalized IRF: response of log public investment to a one-standard-deviation WTI shock, Moreno administration (June 2017--May 2021). Shaded band: 95\\% bootstrap confidence interval (500 runs).", fig.align='center', fig.pos="H", out.width="65%", fig.height=4}
-if (!is.null(r2)) {
-  plot_irf(r2$irf,
-           impulse_name  = "d_wti",
-           response_name = "inv",
-           main = "IRF: Moreno administration (2017--2021)",
-           ylab = "Response (log-points)")
-}
-```
-
-```{r irf-sub3-plot, fig.cap="Orthogonalized IRF: response of log public investment to a one-standard-deviation WTI shock, Lasso/Noboa administrations (June 2021--November 2025). Shaded band: 95\\% bootstrap confidence interval (500 runs).", fig.align='center', fig.pos="H", out.width="65%", fig.height=4}
-if (!is.null(r3)) {
-  plot_irf(r3$irf,
-           impulse_name  = "d_wti",
-           response_name = "inv",
-           main = "IRF: Lasso/Noboa administrations (2021--2025)",
-           ylab = "Response (log-points)")
-}
-```
-
-## Comparative Summary Table
-
-```{r tabla-resultados-sub-chunk}
-fila <- function(r, nombre, nobs) {
-  if (is.null(r))
-    return(tibble(A = nombre, B = "---", C = "---", D = "---", E = "---", F_ = "---", G_ = nobs))
-  # Extract 95% bootstrap CI at peak month
-  lo_at_peak <- round(r$irf$Lower$d_wti[r$peak_m], 4)
-  hi_at_peak <- round(r$irf$Upper$d_wti[r$peak_m], 4)
-  ci_str <- paste0("[", lo_at_peak, ", ", hi_at_peak, "]")
-  tibble(A = nombre,
-         B = as.character(r$pval_g),
-         C = as.character(r$peak_m),
-         D = as.character(r$peak_v),
-         E = paste0(r$peak_p, " %"),
-         F_ = ci_str,
-         G_ = nobs)
-}
-
-# Full-sample CI at peak month (from irf_wti already computed above)
-fs_lo <- round(irf_wti$Lower$d_wti[peak_m], 4)
-fs_hi <- round(irf_wti$Upper$d_wti[peak_m], 4)
-fs_ci <- paste0("[", fs_lo, ", ", fs_hi, "]")
-
-tab_res <- bind_rows(
-  fila(r2, "Lenin Moreno (2017-2021)",    as.character(r2$nobs)),
-  fila(r3, "Lasso/Noboa (2021-2025)",     as.character(r3$nobs)),
-  tibble(A = "Full sample (baseline)",
-         B = as.character(pval_gr),
-         C = as.character(peak_m),
-         D = as.character(peak_v),
-         E = paste0(peak_pct, " %"),
-         F_ = fs_ci,
-         G_ = "128")
+tab_reg <- tibble(
+  Month                  = 1:n_h,
+  `Correa (late)`        = fmt_reg("s_C"),
+  `Moreno`               = fmt_reg("s_M"),
+  `Lasso/Noboa`          = fmt_reg("s_L"),
+  `p (Moreno = Lasso/Noboa)` = with(lp_reg[lp_reg$term == "s_M", ],
+                                   ifelse(pval_dif < 0.001, "<0.001", sprintf("%.3f", pval_dif)))
 )
-colnames(tab_res) <- c("Administration",
-                        "Granger (p-value)",
-                        "Peak Month",
-                        "Peak Response",
-                        "Approx. (%)",
-                        "95% CI at peak",
-                        "Eff. Obs.")
 
-kable(tab_res,
+kable(tab_reg,
       booktabs = TRUE,
       linesep  = "",
       escape   = TRUE,
-      caption  = "Fiscal response heterogeneity across administrative regimes. Peak response is the change in log public investment, in log points, following a one-standard-deviation WTI shock, measured at the month of greatest absolute magnitude. 95\\% CI: bootstrap (500 runs).",
-      label    = "resultados-sub") |>
-  kable_styling(latex_options = c("hold_position", "striped", "scale_down"),
-                font_size = 10) |>
-  column_spec(1, width = "3.5cm") |>
-  column_spec(2:5, width = "1.8cm") |>
-  column_spec(6, width = "3cm") |>
-  column_spec(7, width = "1.5cm")
+      caption  = "State-dependent Local Projections: response of log public investment to a one-standard-deviation WTI innovation, by administration. Entries are responses in log points with HAC p-values in parentheses; the last column is the p-value of the Wald test of equal Moreno and Lasso/Noboa responses. Month 1 is the impact month (h = 0).",
+      label    = "tabla-lp-regimen") |>
+  kable_styling(latex_options = c("hold_position", "striped"),
+                font_size = 10)
 ```
 
-*Note: Peak Response is the log-point change at the month of greatest absolute magnitude. Approx. (%) converts the log-point coefficient to an approximate percentage change. The 95% CI column reports the bootstrap confidence interval bounds at the same peak month (500 runs). All sub-period models use VAR(2) with Cholesky identification ($\Delta lx_t \rightarrow b_t \rightarrow ly_t$). The Correa sub-period ($n=28$) is reported in the Appendix as indicative only.*
+```{r lp-regimen-plot, fig.cap=paste0("State-dependent Local Projections: response of log public investment to a one-standard-deviation WTI innovation under each administration (same normalization as the VAR IRFs), estimated jointly on the full sample. Shaded areas: 95\\% Newey-West HAC confidence intervals. The late-Correa panel is identified from ", meses_reg[["Correa"]], " months and is indicative only."), fig.align='center', fig.pos="H", out.width="90%", fig.height=3.6}
+ggplot(lp_reg, aes(x = horizon, y = response_scaled)) +
+  geom_line(color = "darkblue", size = 1) +
+  geom_ribbon(aes(ymin = lower_scaled, ymax = upper_scaled), alpha = 0.2, fill = "darkblue") +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  facet_wrap(~ Administration, nrow = 1) +
+  scale_x_continuous(breaks = seq(0, 12, 2)) +
+  theme_minimal(base_size = 11) +
+  labs(x = "Horizon (months)",
+       y = "Response to a one-SD WTI innovation (log-points)")
+```
 
-Table \@ref(tab:resultados-sub) reveals notable descriptive heterogeneity. The **Moreno administration** exhibits a positive peak response (`r if(!is.null(r2)) paste0(r2$peak_v, " at month ", r2$peak_m) else "---"`), suggesting that despite structural constraints, capital expenditure in this period retained some sensitivity to oil price windfalls. In contrast, the **Lasso/Noboa** sub-period displays a negative peak response, indicating that the dominant response to WTI innovations in the most recent window was a *reduction* in public investment.
+Table \@ref(tab:tabla-lp-regimen) and Figure \@ref(fig:lp-regimen-plot) report the estimates. Under the **Moreno administration**, public investment responds positively to WTI innovations, and the positive response is significant at the 5% level in `r sig_M_txt`; at month 3, the month of the full-sample peak, it amounts to `r reg_m3_M` log points ($p = `r reg_m3_pM`$). The only significant negative response under Moreno occurs at `r sig_M_neg_txt` ($`r reg_neg_M`$), after the expansion. Under the **Lasso/Noboa administrations**, the point estimates alternate in sign across horizons and are less precise than under Moreno. The response is significant at the 5% level at month 3, where it amounts to `r reg_m3_L` log points ($p = `r reg_m3_pL`$), larger than under Moreno, and at month 13, the last horizon estimated, where it is negative ($`r reg_m13_L`$). The difference between the two administrations is significant at the 5% level only at `r dif_txt` out of `r n_h` horizons. Both results are sensitive to the specification: when the contemporaneous fiscal balance is included among the controls, the Moreno response remains significant at several horizons, but no Lasso/Noboa response is significant at the 5% level (`r regbt_m3_L` log points at month 3, $p = `r regbt_m3_pL`$), and equality of the two responses is rejected at `r difbt_txt` instead. For Lasso/Noboa, the month-3 estimates with and without $b_t$ (`r regbt_m3_L` and `r reg_m3_L`) differ by less than the standard error of either estimate (`r sebt_m3_L` and `r se_m3_L`), so the loss of significance reflects an estimate close to the 5% threshold rather than a clearly smaller response once the balance is controlled for. The evidence therefore supports a procyclical response under Moreno and, less robustly, under Lasso/Noboa at month 3, and it does not establish that the two responses differ.
 
-This pattern is consistent with a context of **fiscal consolidation** where commodity-income windfalls are directed toward debt service or deficit reduction rather than expansionary spending. The 2021--2025 window was also characterized by several supply-side shocks that complicate a purely fiscal-consolidation interpretation: a disruption to oil production and exports in mid-2022 (including strikes and infrastructure damage), a severe electricity crisis in 2024 associated with drought and capacity shortfalls, and the suspension of operations at several oil wells following the 2023 constitutional referendum. These events likely suppressed both fiscal revenues and investment capacity independently of price movements, contributing to the apparent de-coupling between WTI and public investment in this sub-period. The estimates should therefore be interpreted as descriptive evidence of a distinct macro-fiscal environment rather than as a causal effect of the administration's fiscal stance. The Correa period results, based on a limited sample ($n = 26$), are provided in the Appendix as indicative evidence of early adjustment patterns.
+The lower precision and robustness of the response in 2021--2025 could reflect fiscal-consolidation pressures, under which commodity windfalls are directed toward debt service or deficit reduction rather than expansionary spending, but the point estimates do not show a weaker response at the peak month, and the result cannot be attributed to consolidation: the same window encompasses the 2022 national strikes and production disruptions, the well closures following the 2023 constitutional referendum on Yasuní, and the 2024 electricity crisis, which may have suppressed fiscal revenues and investment execution independently of price movements. Symmetrically, the Moreno window contains the largest oil-price movements of the sample, the 2020 collapse and rebound, which coincided with the pandemic and the 2020 debt restructuring; the COVID-19 dummy absorbs March to June 2020, but part of the Moreno response may still reflect that episode. The estimates should therefore be interpreted as descriptive evidence of distinct macro-fiscal environments rather than as causal effects of each administration's fiscal stance. The late-Correa estimates, identified from `r meses_reg[["Correa"]]` months that include the 2015--2016 price collapse, are significant in `r sig_C_txt` and are reported as indicative only.
 
 # Discussion
 
 ## Friction-Laden Transmission and the Limits of Procyclicality
 
-The empirical results allow us to evaluate each of the hypotheses stated in the Introduction. **H1** is partially supported: WTI shocks produce a delayed positive response in public investment whose magnitude is economically non-negligible (a roughly one-for-one response in percentage terms), although the joint predictive evidence for WTI returns is weak at short horizons. **H2** is supported in predictive terms: the fiscal balance contains significant predictive information ($p < 0.0001$) and explains over 50% of the FEVD at the one-month horizon, although the accounting relationship between the balance and investment prevents a causal mediation interpretation. **H3** receives descriptive rather than statistical support: at month 3 the estimated contraction following a negative shock (`r asym_m3_neg` log points) is an order of magnitude larger than the response to a positive shock of the same size (`r asym_m3_pos`), but the Wald test does not reject symmetry at that horizon ($p = `r sym_m3`$). **H4** is supported descriptively: the Moreno and Lasso/Noboa sub-periods display markedly different procyclicality patterns, though these differences should not be interpreted as formal evidence of structural parameter shifts. We elaborate on each of these findings below.
+The empirical results allow us to evaluate each of the hypotheses stated in the Introduction. **H1** is partially supported: WTI shocks produce a positive response in public investment, peaking in the third month, whose magnitude is economically non-negligible (a roughly one-for-one response in percentage terms), although the joint predictive evidence for WTI returns is weak at short horizons in the trivariate baseline and, once NFPS revenues are controlled for, sensitive to the specification. **H2** receives only predictive support: the fiscal balance contains significant predictive information ($p < 0.0001$) and, under the adopted ordering, explains over 50% of the FEVD at the one-month horizon, but both results mainly reflect the accounting relationship between the two series and the concentration of spending at the end of the year rather than a transmission channel, and they do not support a causal mediation interpretation. **H3** receives descriptive rather than statistical support, and only at short horizons: at month 3 the estimated contraction following a negative shock (`r sprintf("%.3f", asym_m3_neg)` log points) is larger than the response to a positive shock of the same size (`r sprintf("%.3f", asym_m3_pos)`), but the Wald test does not reject symmetry at that horizon ($p = `r sym_m3`$), and the pattern does not persist beyond month 4. **H4** receives at most weak support: the state-dependent Local Projection finds significant procyclical responses under the Moreno administration and, at month 3, under Lasso/Noboa, where the response is sensitive to the specification; the Wald test rejects equality of the two responses only at `r dif_txt` out of `r n_h` horizons, where the Lasso/Noboa response is below the Moreno response, whereas at month 3 the Lasso/Noboa point estimate is the larger of the two. We elaborate on each of these findings below.
 
-The aggregate results suggest a nuanced version of the procyclicality hypothesis in a dollarized setting, particularly when accounting for the overall fiscal position. The baseline trivariate VAR(2) and the Local Projections indicate that the *statistical* predictive content of WTI returns is weak at short horizons --- a statement about joint predictive content rather than about the magnitude of the peak response, which is economically non-negligible --- while the fiscal balance shows strong predictive content for the system's joint dynamics ($p < 0.0001$). This is consistent with **institutional friction**: Ecuador's budget execution is governed by a multi-stage bureaucratic pipeline where total fiscal liquidity --- the *Resultado Global* --- serves as a primary constraint. The short delay identified in the IRFs likely reflects the time required for fiscal signals to translate into actual contract awards and *devengado* registrations.
+The aggregate results suggest a nuanced version of the procyclicality hypothesis in a dollarized setting, particularly when accounting for the overall fiscal position. The baseline trivariate VAR(2) indicates that the joint predictive content of WTI returns is weak at short horizons --- a statement about joint predictive content rather than about the magnitude of the peak response, which is economically non-negligible and significant in the Local Projections at month 3 --- while the fiscal balance shows strong predictive content for the system's joint dynamics ($p < 0.0001$), which mainly reflects the accounting relationship between the balance and investment. The timing of the response is consistent with **institutional friction**: Ecuador's budget execution is governed by a multi-stage bureaucratic pipeline, and the short delay identified in the IRFs likely reflects the time required for fiscal signals to translate into actual contract awards and *devengado* registrations. The short-run predictive evidence is also sensitive to the specification: in the four-variable specification, lagged WTI returns predict public investment at the 5% level ($p = `r pval_inv_var4`$; $p = `r pval_inv_var4c`$ with the COVID-19 dummy) and strongly predict revenue itself, consistent with revenues as the first link of the transmission chain.
 
 ## Asymmetry and the Fiscal Consolidation Regime
 
-The Local Projections reveal asymmetry in the estimated responses at short horizons: at month 3 the contraction that follows a negative shock is an order of magnitude larger than the response to a positive shock of the same size, although the Wald test does not reject symmetry at that horizon ($p = `r sym_m3`$). This pattern has a clear theoretical counterpart. @gavin1997 identify a ratchet effect in Latin American fiscal policy whereby expenditure expansions during booms are politically difficult to reverse, while contractions during downturns are abrupt; the asymmetry documented here reflects the downward leg of this cycle. @kaminsky2004 attribute a similar pattern to borrowing constraints: governments facing sovereign-risk premia cannot smooth investment across the cycle and are forced to cut capital spending when revenues fall. @ardanaz2021 show that fiscal rules that ring-fence investment can break this asymmetry; Ecuador's absence of a robust investment-protecting rule during most of the 2015--2025 period is therefore a proximate institutional explanation for the observed pattern. In the Ecuadorian consolidation regime of the post-2015 decade, this asymmetry is consistent with structural constraints: oil windfalls are often prioritized for rebuilding buffers or servicing debt, while price collapses trigger immediate cuts to capital projects to preserve liquidity. This highlights the role of the fiscal balance as a "rigid" floor for investment. Additionally, this asymmetry admits a macro-financial reading, as the major negative price episodes (e.g., 2015--2016 and 2020) coincided with global recessions, broad revenue-wide contractions beyond oil, and sovereign debt restructuring, compounding the downward pressure on public investment.
+A further finding is descriptive evidence of asymmetric responses at short horizons. In the point estimates of the Local Projections, public investment is more sensitive to negative than to positive shocks in months 2 to 4, although the difference is not statistically significant and does not persist at longer horizons. This pattern has a clear theoretical counterpart. @gavin1997 identify a ratchet effect in Latin American fiscal policy whereby expenditure expansions during booms are politically difficult to reverse, while contractions during downturns are abrupt; the asymmetry documented here reflects the downward leg of this cycle. @kaminsky2004 attribute a similar pattern to borrowing constraints: governments facing sovereign-risk premia cannot smooth investment across the cycle and are forced to cut capital spending when revenues fall. @ardanaz2021 show that fiscal rules that ring-fence investment can break this asymmetry; Ecuador's absence of a robust investment-protecting rule during most of the 2015--2025 period is therefore a plausible institutional explanation for the short-run pattern. In the Ecuadorian consolidation regime of the post-2015 decade, this asymmetry is consistent with structural constraints: oil windfalls are often prioritized for rebuilding buffers or servicing debt, while price collapses are followed by cuts to capital projects within a quarter to preserve liquidity. This highlights the role of the fiscal balance as a "rigid" floor for investment. Additionally, this asymmetry admits a macro-financial reading, as the major negative price episodes (e.g., 2015--2016 and 2020) coincided with global recessions, broad revenue-wide contractions beyond oil, and sovereign debt restructuring, compounding the downward pressure on public investment.
 
-Two additional caveats apply. First, the negative episodes (2015--16 and 2020) coincide with global recessions and broad revenue contractions beyond oil, so the larger contractionary response may partly reflect these broader macro-financial conditions rather than the sign of the oil shock per se. Second, the Wald test does not reject symmetry at month 3 ($p = `r sym_m3`$); across the horizons examined it rejects at the 5% level only at `r sym_rej_txt`. The asymmetry visible at month 3 is therefore a descriptive feature of the point estimates rather than a statistically established result, and should be read as suggestive rather than as definitive evidence of a structural asymmetry.
+Two additional caveats apply. First, the negative episodes (2015--16 and 2020) coincide with global recessions and broad revenue contractions beyond oil, so the larger contractionary response may partly reflect these broader macro-financial conditions rather than the sign of the oil shock per se. Second, the Wald test does not reject symmetry at month 3 ($p = `r sym_m3`$); across the horizons examined it rejects at the 5% level only at `r sym_rej_txt`, where investment rises after both shocks. The asymmetry visible at month 3 is therefore a descriptive feature of the point estimates rather than a statistically established result, and should be read as suggestive rather than as definitive evidence of a structural asymmetry.
 
 ## Administrative Regimes and Heterogeneity
 
-The sub-period analysis suggests that the aggregate estimate masks markedly different descriptive patterns across fiscal regimes. The subperiod estimates are presented as descriptive evidence of regime-level heterogeneity rather than as formal tests of equality across administrations. Given the short samples, differences in peak responses should not be interpreted as structural parameter shifts. The **Moreno period** (2017--2021) exhibited conventionally procyclical tendencies, where recovering oil prices and a stabilizing fiscal balance allowed for a modest expansion of investment. In contrast, the **Lasso/Noboa period** (2021--2025) displays an apparent de-coupling between WTI innovations and public investment. This pattern is consistent with fiscal-consolidation pressures, but it cannot be attributed to consolidation alone: as reported in the sub-period results above, the same window also contains concurrent non-price shocks, so these estimates describe a distinct macro-fiscal environment rather than a causal effect of the administration's fiscal stance.
+The state-dependent Local Projection suggests that the aggregate estimate may conceal different patterns across fiscal regimes, although the evidence is stronger for the presence of a response than for a difference between administrations. The **Moreno period** (2017--2021) exhibited conventionally procyclical tendencies, with significant positive responses of investment to WTI innovations. In the **Lasso/Noboa period** (2021--2025), the response at month 3 is also positive and significant, and larger than under Moreno, although it loses significance when the contemporaneous balance is included among the controls, and equality with the Moreno responses is rejected only at `r dif_txt`; this period therefore cannot be characterized as a de-coupling. Consolidation pressures and the concurrent non-price shocks reported above may both contribute to the lower precision of these estimates, so they describe distinct macro-fiscal environments rather than causal effects of each administration's fiscal stance.
 
 # Conclusions
 
-This paper provides an analysis of the Ecuadorian fiscal cycle using a trivariate framework that disentangles the effects of oil price shocks from the state's overall fiscal capacity. By treating the country as a **policy-relevant setting**, we document three principal findings.
+This paper analyzes the transmission of oil-price shocks to public investment in Ecuador with a VAR that includes the fiscal balance, a four-variable extension with NFPS revenues, and symmetric, asymmetric, and state-dependent Local Projections. By treating the country as a **policy-relevant setting**, we document three principal findings.
 
-First, the dynamic patterns are consistent with a **friction-laden transmission** process in which both oil prices and the fiscal balance reach public investment only after administrative lags; this is compatible with the multi-stage procurement pipeline that governs Ecuador's *devengado* system. Second, we document **descriptive evidence of asymmetric responses at selected horizons**: in the estimated responses, investment contracts more after negative oil-price shocks than it expands after positive ones --- although the Wald test does not reject symmetry at month 3 ($p = `r sym_m3`$) --- a pattern consistent with the ratchet-effect and borrowing-constraint mechanisms identified in the broader Latin American fiscal literature. Finally, the sub-period analysis reveals **descriptive heterogeneity across administrative sub-periods**, with different estimated oil-investment response patterns across prevailing macro-fiscal environments.
+First, public investment responds positively to oil-price innovations, with **a peak in the third month that is preserved when NFPS revenues are added to the system**; this timing is compatible with the multi-stage procurement pipeline that governs Ecuador's *devengado* system. Second, we document **descriptive evidence of asymmetric responses at short horizons**: in the point estimates, investment responds more strongly to negative than to positive oil-price shocks in months 2 to 4 --- although the Wald test does not reject symmetry at month 3 ($p = `r sym_m3`$) and the pattern does not persist at longer horizons --- which is consistent with the ratchet-effect and borrowing-constraint mechanisms identified in the broader Latin American fiscal literature. Finally, the state-dependent Local Projections reveal **procyclical responses at short horizons under both the Moreno and the Lasso/Noboa administrations**, less robust to the specification under Lasso/Noboa; the two responses cannot be statistically distinguished at most horizons.
 
-These results should be interpreted with six limitations in mind. First, WTI is a proxy for international oil-price conditions rather than a direct measure of fiscal oil revenues, and does not decompose supply- from demand-driven price movements [@kilian2009]. Second, monthly public investment may contain administrative seasonality that is only partially captured by the dynamic specification. Third, the baseline VAR(2) shows residual autocorrelation; directional consistency across the VAR(12) robustness specification supports the reliability of the main conclusions, but the residual autocorrelation in the parsimonious model warrants caution in interpretation. Fourth, administration-level estimates are descriptive: sub-periods range from `r sub_obs_min` to `r sub_obs_max` effective VAR observations --- short samples for reliable sub-period generalization --- and each coincides with multiple concurrent macroeconomic shocks (e.g., the 2022 national strikes, the well closures following the 2023 referendum on Yasuní, and the 2024 energy crisis). Fifth, the investment series is measured in nominal terms without a specific public-investment deflator, which may confound volume responses with price-level effects during periods of high inflation, and the aggregate NFPS series combines central and subnational capital spending, which follow different allocation rules. Sixth, the baseline model omits potentially important macroeconomic controls --- including sovereign risk, debt overhang, GDP growth, exchange rate expectations, and government revenues --- whose exclusion may introduce omitted-variable bias; incorporating these variables is a priority for future research.
+These results should be interpreted with six limitations in mind. First, WTI is a proxy for international oil-price conditions rather than a direct measure of fiscal oil revenues, and does not decompose supply- from demand-driven price movements [@kilian2009]. Second, public investment is concentrated in December, and this seasonality is not modeled in the baseline; it may contribute to the residual autocorrelation and to the co-movement between the balance and investment. With month-of-year dummies, which do not remove the residual autocorrelation of the VAR(2), the response still peaks at month 3 in the Local Projection (`r lpmes_m3` log points, $p = `r lpmes_m3_p`$) and in the VAR(2) (`r sprintf("%.3f", varmes_m3)`, 95% bootstrap interval [`r sprintf("%.3f", varmes_lo)`, `r sprintf("%.3f", varmes_hi)`]), but it is not significant at that month when the COVID-19 dummy is also added to the VAR; the dummies also remove the predictive content of WTI returns for investment in the four-variable VAR ($p = `r var4mes_p`$) and the significant month-3 response under Lasso/Noboa. Third, the baseline VAR(2) shows residual autocorrelation; directional consistency across specifications supports the qualitative robustness of the main conclusions regarding sign and timing, but the residual autocorrelation in the parsimonious model warrants caution in interpretation. Fourth, the administration-level estimates do not identify the causal effect of each administration's fiscal stance: although they are estimated on the full sample and their difference is tested formally, each administration's response is identified from `r min(meses_reg)` to `r max(meses_reg)` months, and each window coincides with concurrent macroeconomic shocks (e.g., the 2020 pandemic and debt restructuring under Moreno; the 2022 national strikes, the well closures following the 2023 referendum on Yasuní, and the 2024 electricity crisis under Lasso/Noboa). Fifth, the investment series is measured in nominal terms without a specific public-investment deflator, which may confound volume responses with price-level effects during periods of high inflation, and the aggregate NFPS series combines central and subnational capital spending, which follow different allocation rules. Sixth, the baseline model omits several macroeconomic controls. Government revenues, the first link in the transmission chain, are added in the four-variable specification of Section \@ref(revenue-var), which preserves the sign and timing of the investment response. Exchange-rate expectations have no direct counterpart under full dollarization, since Ecuador has no domestic currency whose expected devaluation could shape the fiscal response; the related concern about external financing conditions is better captured by sovereign risk. GDP growth is excluded because no official monthly measure of aggregate economic activity covers the full sample: GDP is published quarterly, and the Central Bank of Ecuador discontinued its monthly index of economic activity (IDEAC) in December 2023; interpolating quarterly GDP to monthly frequency would introduce a generated regressor whose within-quarter dynamics are imposed by the interpolation method, and NFPS revenue, which includes taxes that co-move with domestic activity, partly captures this channel in Section \@ref(revenue-var). Sovereign risk and debt overhang also remain excluded. These omissions may still introduce bias, and incorporating them is a priority for future research.
 
-**Policy implications** follow from three estimated quantities, although neither instrument discussed below is itself evaluated in our model. First, the fiscal balance accounts for `r fevd_bal_1m`% of the forecast error variance of public investment at the one-month horizon, against `r fevd_wti_1m`% for WTI returns (Table \@ref(tab:tabla-fevd)): public investment tracks aggregate fiscal liquidity far more closely than the oil price itself, which is why stabilization mechanisms should insulate capital budgets from the balance rather than from the price. Second, at month 3 the Local Projections estimate a contraction of `r asym_m3_neg` log points following a negative WTI shock against `r asym_m3_pos` log points following a positive one; although this difference is not statistically significant ($p = `r sym_m3`$), the point estimates locate the exposure on the downside, which is the margin on which ring-fencing selected investment programs --- of the type analyzed by @ardanaz2021 --- would bind. Third, the peak investment response arrives at month `r peak_m` rather than on impact, consistent with the multi-stage procurement and *devengado* pipeline, so streamlining that pipeline is the margin on which the delay itself could be shortened. We present these as implications consistent with the direction, timing, and relative magnitude of the estimated responses, not as evaluated policy interventions. Future research could extend the analysis by incorporating direct fiscal oil-revenue measures, sovereign-risk indicators, or more detailed information on budget execution and procurement. Protecting public investment from fiscal-balance volatility is relevant for preserving the growth-enhancing role of public capital and public goods provision in resource-dependent economies.
+**Policy implications** follow from three estimated quantities, although none of the instruments discussed below is itself evaluated in our model. First, at its peak in the third month, public investment moves roughly one-for-one, in percentage terms, with a one-standard-deviation WTI innovation (`r peak_v` log points in the VAR and `r lp_m3_v` in the Local Projections), so capital budgets are exposed to oil-price swings, and stabilization mechanisms could be considered to help insulate them from those swings. Second, at month 3 the Local Projections estimate a contraction of `r sprintf("%.3f", asym_m3_neg)` log points following a negative WTI shock against `r sprintf("%.3f", asym_m3_pos)` log points following a positive one; although this difference is not statistically significant ($p = `r sym_m3`$) and is confined to short horizons, the point estimates locate the short-run exposure on the downside, which is the margin on which ring-fencing selected investment programs --- of the type analyzed by @ardanaz2021 --- would bind. Third, the peak investment response arrives at month `r peak_m` rather than on impact, consistent with the multi-stage procurement and *devengado* pipeline, so streamlining that pipeline is one potential margin through which the delay could be reduced. We present these as implications consistent with the direction, timing, and relative magnitude of the estimated responses, not as evaluated policy interventions. Future research could extend the analysis by incorporating direct fiscal oil-revenue measures, sovereign-risk indicators, or more detailed information on budget execution and procurement. Protecting public investment from oil-driven fiscal volatility is relevant for preserving the growth-enhancing role of public capital and public goods provision in resource-dependent economies.
 
 # Data and Code Availability
 
-The WTI crude oil price series (monthly average spot price, USD/barrel) is publicly available from the U.S. Energy Information Administration (EIA) at \url{https://www.eia.gov} and through the FRED database of the Federal Reserve Bank of St.\ Louis (series: DCOILWTICO; accessed January 2026). The fiscal series for the Non-Financial Public Sector (NFPS) --- including public investment (*devengado* on non-financial assets) and the fiscal balance (*Resultado Global*) --- are drawn from the Central Bank of Ecuador (BCE) *Boletín de Información Estadística Mensual*, Table 2.2.1 (Sector Público No Financiero: Resumen de Operaciones), available at \url{https://www.bce.fin.ec}; the series were accessed in January 2026 and cover January 2015 to November 2025. The processed dataset, the complete analysis code (this R Markdown document), and a README documenting variable definitions, software requirements, and reproduction instructions are permanently archived in the public repository Zenodo (\url{https://doi.org/10.5281/zenodo.22233458}). Knitting this document in full reproduces every table and figure reported in the paper.
+The WTI crude oil price series (monthly average spot price, USD/barrel) is publicly available from the U.S. Energy Information Administration (EIA) at \url{https://www.eia.gov} and through the FRED database of the Federal Reserve Bank of St.\ Louis (series: MCOILWTICO; accessed September 2026). The fiscal series for the Non-Financial Public Sector (NFPS) --- including public investment (*devengado* on non-financial assets), the fiscal balance (*Resultado Global*), and total revenue --- are drawn from the Central Bank of Ecuador (BCE) *Boletín de Información Estadística Mensual*, Table 2.2.1 (Sector Público No Financiero: Resumen de Operaciones), available at \url{https://www.bce.fin.ec}; the series were accessed in April 2026 and cover January 2015 to November 2025. The processed dataset, the raw source files as downloaded, the script that builds the dataset from them, the complete analysis code (this R Markdown document), and a README documenting variable definitions, software requirements, and reproduction instructions are permanently archived in the public repository Zenodo (\url{https://doi.org/10.5281/zenodo.23163208}). Knitting this document in full reproduces every table and figure reported in the paper.
 
 # Acknowledgments
 
-The author would like to thank the peer reviewers for their constructive comments. During the final preparation of this manuscript, generative AI (ChatGPT v4) was used for editorial review and language refinement; however, the author reviewed and edited all outputs and takes full responsibility for the content and interpretation of the study.
+The authors would like to thank the peer reviewers for their constructive comments.
 
 **Funding:** This research received no external funding.
 
-**Conflicts of Interest:** The author declares no conflicts of interest.
+**Conflicts of Interest:** The authors declare no conflicts of interest.
 
 # Appendix
 
@@ -1069,25 +1350,29 @@ summary(za_bal_raw)
 summary(za_inv_raw)
 ```
 
+## Lag-Order Selection Criteria
+
+```{r tabla-rezagos}
+tab_rezagos <- data.frame(Lags = 1:12, t(seleccion$criteria), check.names = FALSE)
+names(tab_rezagos) <- c("Lags", "AIC", "HQ", "SC", "FPE")
+kable(tab_rezagos, booktabs = TRUE, row.names = FALSE, digits = c(0, 4, 4, 4, 2),
+      caption = "Lag-order selection criteria for the trivariate VAR (constant included; maximum of 12 lags)") |>
+  kable_styling(latex_options = c("hold_position", "striped"), font_size = 10)
+```
+
+The minimum of each criterion is the selected order: AIC, HQ, and FPE at `r p_aic` lags, SC at `r p_sc`.
+
 ## Model Diagnostics
+
+Baseline VAR(2), then the VAR(12) sensitivity specification.
+
 ```{r appendix-diag, comment=""}
 roots(modelo_var)
 prueba_serial$serial
 prueba_jb$jb.mul
-```
-
-## Early Sample Analysis (Correa Administration)
-
-The late-Correa administration (2015--2017) provides an early window into the post-boom adjustment. Due to the limited sample size ($n=26$), these results are indicative rather than definitive but suggest an attenuated or negative impact consistent with early fiscal consolidation efforts.
-
-```{r irf-sub1-plot-appendix, fig.cap="Orthogonalized IRF: response of log public investment to a one-standard-deviation WTI shock, Correa administration (January 2015--May 2017). Note: 26 effective observations; results are indicative only. Shaded band: 95\\% bootstrap confidence interval (500 runs).", fig.align='center', fig.pos="H", out.width="65%", fig.height=4}
-if (!is.null(r1)) {
-  plot_irf(r1$irf,
-           impulse_name  = "d_wti",
-           response_name = "inv",
-           main = "IRF: Correa administration (2015--2017) - indicative",
-           ylab = "Response (log-points)")
-}
+max(roots(modelo_var12))
+prueba_serial_12$serial
+normality.test(modelo_var12)$jb.mul$JB
 ```
 
 # References

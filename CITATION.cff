@@ -9,10 +9,13 @@ abstract: >-
   Data and R Markdown code reproducing every table, figure and statistic
   reported in the article. Contains the monthly analysis dataset for Ecuador
   (January 2015 - November 2025) covering WTI crude oil prices and Non-Financial
-  Public Sector investment and fiscal balance, the complete analysis document
-  (VAR, impulse response functions, forecast error variance decomposition, and
-  symmetric and asymmetric Local Projections with Newey-West HAC standard
-  errors), and the source document backing the reported oil-revenue share.
+  Public Sector total revenue, investment and fiscal balance; the raw source
+  files as downloaded and the script that builds the dataset from them; the
+  complete analysis document (VAR, impulse response functions, forecast error
+  variance decomposition, lag-order sensitivity models, a four-variable
+  robustness VAR with total revenue, and symmetric, asymmetric and
+  state-dependent Local Projections with Newey-West HAC standard errors); and
+  the source document backing the reported oil-revenue share.
 type: software
 authors:
   - family-names: Jiménez-Albán
@@ -35,12 +38,12 @@ keywords:
   - dollarization
   - reproducibility
 license: MIT
-version: 1.0.0
+version: 2.0.0
 
 # --- Release identifiers ------------------------------------------------------
-# The DOI below is the Zenodo version DOI for release 1.0.0: it resolves to the
+# The DOI below is the Zenodo version DOI for release 2.0.0: it resolves to the
 # exact package that produced the results reported in the article, not to the
 # latest version.
 repository-code: 'https://github.com/xavierjimenezalban/ecuador-oil-fiscal-replication'
-doi: 10.5281/zenodo.22233458
-date-released: '2026-09-01'
+doi: 10.5281/zenodo.23163208
+date-released: '2026-10-05'
