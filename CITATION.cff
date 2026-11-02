@@ -9,13 +9,17 @@ abstract: >-
   Data and R Markdown code reproducing every table, figure and statistic
   reported in the article. Contains the monthly analysis dataset for Ecuador
   (January 2015 - November 2025) covering WTI crude oil prices and Non-Financial
-  Public Sector total revenue, investment and fiscal balance; the raw source
-  files as downloaded and the script that builds the dataset from them; the
-  complete analysis document (VAR, impulse response functions, forecast error
-  variance decomposition, lag-order sensitivity models, a four-variable
-  robustness VAR with total revenue, and symmetric, asymmetric and
-  state-dependent Local Projections with Newey-West HAC standard errors); and
-  the source document backing the reported oil-revenue share.
+  Public Sector total revenue, oil revenue, fuel imports, investment and fiscal
+  balance; monthly, quarterly and annual files on the net cost of imported fuels and the
+  NFPS accounts; an annual file with the official fuel subsidy and the budget accounts of
+  the Ministry of Economy and Finance; the raw source files and the script that builds the datasets
+  from them; and the complete analysis document (VAR with month-of-year dummies
+  and a linear trend, impulse response functions, forecast error variance
+  decomposition, lag-order and deterministic-term sensitivity models,
+  four-variable VARs with oil revenue, total revenue, fuel imports and net fuel cost, quarterly
+  and annual checks on the fuel-subsidy offset and on Article 286, and
+  symmetric, asymmetric and state-dependent Local Projections with Newey-West
+  HAC standard errors).
 type: software
 authors:
   - family-names: Jiménez-Albán
@@ -38,12 +42,12 @@ keywords:
   - dollarization
   - reproducibility
 license: MIT
-version: 2.0.0
+version: 3.0.0
 
 # --- Release identifiers ------------------------------------------------------
-# The DOI below is the Zenodo version DOI for release 2.0.0: it resolves to the
+# The DOI below is the Zenodo version DOI for release 3.0.0: it resolves to the
 # exact package that produced the results reported in the article, not to the
 # latest version.
 repository-code: 'https://github.com/xavierjimenezalban/ecuador-oil-fiscal-replication'
-doi: 10.5281/zenodo.23163208
-date-released: '2026-10-05'
+doi: 10.5281/zenodo.23896905
+date-released: '2026-11-02'
