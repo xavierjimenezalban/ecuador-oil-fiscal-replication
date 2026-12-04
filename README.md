@@ -10,7 +10,7 @@
 
 Manuscript under review at MDPI *Economies*.
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23896905.svg)](https://doi.org/10.5281/zenodo.23896905)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24120407.svg)](https://doi.org/10.5281/zenodo.24120407)
 
 ---
 
@@ -346,14 +346,14 @@ published article.
 | Table 4 | FEVD: share of forecast variance of log public investment | `fevd-table` |
 | Table 5 | Model comparison: peak response to a WTI shock | `tabla-comparacion-chunk` |
 | Table 6 | Robustness to the treatment of seasonality and of the deterministic components | `deterministas`, `tabla-deterministas` |
-| Table 7 | Transmission through fiscal revenues: four-variable VAR(2) systems | `var4-datos`, `tabla-var4` |
+| Table 7 | Tests of the fiscal channel: four-variable VAR(2) systems | `var4-datos`, `tabla-var4` |
 | Table 8 | Official fuel subsidy and budget accounts, 2015–2025 | `offset-datos`, `tabla-oficial` |
 | Table 9 | Presidential sub-periods for heterogeneity analysis | `tabla-subperiodos` |
 | Table 10 | State-dependent Local Projections by administration | `tabla-lp-regimen` |
 | Table A1 | Unit-root analysis summary, raw and seasonally adjusted series | `prueba-adf`, `kpss-test`, `za-test`, `unit-root-sa`, `adf-vals` |
 | Table A2 | Lag-order selection criteria | `tabla-rezagos` |
 | Table A3 | VAR(2) vs VAR(12) diagnostics | `diagnostico-var` |
-| Figure 1 | Conceptual transmission channel | `fig-transmission` |
+| Figure 1 | The fiscal channel tested and the evidence on each link | `fig-transmission` |
 | Figure 2 | WTI price, fiscal balance and public investment, 2015–2025 | `fig-series-plot` |
 | Figure 3 | IRF: public investment to a WTI shock | `irf-wti-plot` |
 | Figure 4 | IRF: public investment to a fiscal balance shock | `irf-bal-plot` |
@@ -375,7 +375,7 @@ one-lag Local Projection), `offset-datos` (quarterly and annual checks), `neto-m
 ## Conventions used in the article
 
 **Peak Month** follows a one-based convention: Month 1 denotes the impact month
-(horizon *h* = 0). The baseline peak at Month 3 therefore corresponds to
+(horizon *h* = 0). A peak at Month 3 therefore corresponds to
 *h* = 2.
 
 **Peak Response** is the change in log public investment, in log points,
@@ -389,13 +389,13 @@ Lasso–Noboa administrations cover 28, 48 and 54 of its months.
 
 ## How to cite
 
-Version 3.0.0 of this package is archived on Zenodo and is the version that
+Version 3.1.0 of this package is archived on Zenodo and is the version that
 produced the results reported in the article:
 
 > Jiménez-Albán, X., & Urquiza-Aguiar, L. (2026). *Replication package for
 > "Oil Price Shocks, Fiscal Balance, and Public Investment in Ecuador,
-> 2015-2025"* (Version 3.0.0) [Software]. Zenodo.
-> <https://doi.org/10.5281/zenodo.23896905>
+> 2015-2025"* (Version 3.1.0) [Software]. Zenodo.
+> <https://doi.org/10.5281/zenodo.24120407>
 
 Please cite the article as well when you use this package, and cite the original
 data producers — the U.S. Energy Information Administration, the Banco Central

@@ -42,12 +42,12 @@ keywords:
   - dollarization
   - reproducibility
 license: MIT
-version: 3.0.0
+version: 3.1.0
 
 # --- Release identifiers ------------------------------------------------------
-# The DOI below is the Zenodo version DOI for release 3.0.0: it resolves to the
+# The DOI below is the Zenodo version DOI for release 3.1.0: it resolves to the
 # exact package that produced the results reported in the article, not to the
 # latest version.
 repository-code: 'https://github.com/xavierjimenezalban/ecuador-oil-fiscal-replication'
-doi: 10.5281/zenodo.23896905
-date-released: '2026-11-02'
+doi: 10.5281/zenodo.24120407
+date-released: '2026-11-12'
