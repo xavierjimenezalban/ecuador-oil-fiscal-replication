@@ -8,7 +8,7 @@
 ¹ Independent Researcher, Quito 170000, Ecuador
 ² Carrera de Software, Facultad de Ingeniería y Ciencias Aplicadas, Universidad de las Américas (UDLA), Quito 170000, Ecuador
 
-Manuscript under review at MDPI *Economies*.
+Accepted for publication in MDPI *Economies*.
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24120407.svg)](https://doi.org/10.5281/zenodo.24120407)
 
