@@ -42,6 +42,24 @@ keywords:
   - dollarization
   - reproducibility
 license: MIT
+preferred-citation:
+  type: article
+  title: >-
+    Oil Price Shocks, Fiscal Balance, and Public Investment in Ecuador,
+    2015-2025
+  authors:
+    - family-names: Jiménez-Albán
+      given-names: Xavier
+      orcid: https://orcid.org/0000-0002-7227-9392
+    - family-names: Urquiza-Aguiar
+      given-names: Luis
+      orcid: https://orcid.org/0000-0002-6405-2067
+  journal: Economies
+  year: 2026
+  volume: 14
+  issue: 12
+  start: 622
+  doi: 10.3390/economies14120622
 version: 3.1.0
 
 # --- Release identifiers ------------------------------------------------------

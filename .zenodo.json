@@ -29,5 +29,13 @@
     "reproducibility",
     "replication package"
   ],
+  "related_identifiers": [
+    {
+      "identifier": "10.3390/economies14120622",
+      "relation": "isSupplementTo",
+      "resource_type": "publication-article",
+      "scheme": "doi"
+    }
+  ],
   "notes": "Code is released under the MIT License. The data files are redistributed from public sources (U.S. Energy Information Administration; Banco Central del Ecuador; Ministerio de Economía y Finanzas del Ecuador) and should be cited as documented in the README. BCE series are subject to later revision; this package fixes the vintage used in the article."
 }
